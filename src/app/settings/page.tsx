@@ -113,6 +113,11 @@ async function changePassword(formData: FormData) {
 
 async function resetUserPassword(formData: FormData) {
   "use server";
+  const current = await getCurrentUser();
+  if (!current || current.email.toLowerCase() !== "andresfzapatamar@gmail.com") {
+    redirect("/settings?pwdError=No+tienes+permiso+para+restablecer+contraseñas#seguridad");
+    return;
+  }
   const id = String(formData.get("id") || "");
   const newPassword = String(formData.get("newPassword") || "");
   if (!id) return;
@@ -133,6 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, role: true } }),
     getCurrentUser(),
   ]);
+  const isSuperAdmin = currentUser?.email?.toLowerCase() === "andresfzapatamar@gmail.com";
 
   return (
     <div className="space-y-6">
@@ -258,17 +264,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
                   </div>
                   <span className="pill bg-[var(--brand-soft)] text-[var(--brand)]">{u.role}</span>
                 </div>
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-[var(--brand)]">Restablecer contraseña</summary>
-                  <form action={resetUserPassword} className="mt-3 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="id" value={u.id} />
-                    <label className="block min-w-[220px] flex-1">
-                      <span className="label">Nueva contraseña</span>
-                      <input name="newPassword" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" />
-                    </label>
-                    <button type="submit" className="btn-ghost !py-2.5">Guardar</button>
-                  </form>
-                </details>
+                {isSuperAdmin && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-semibold text-[var(--brand)]">Restablecer contraseña</summary>
+                    <form action={resetUserPassword} className="mt-3 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={u.id} />
+                      <label className="block min-w-[220px] flex-1">
+                        <span className="label">Nueva contraseña</span>
+                        <input name="newPassword" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" />
+                      </label>
+                      <button type="submit" className="btn-ghost !py-2.5">Guardar</button>
+                    </form>
+                  </details>
+                )}
               </div>
             ))}
           </div>
@@ -294,7 +302,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
             <label className="block"><span className="label">Confirmar nueva contraseña</span><input name="confirmPassword" type="password" required minLength={8} className="input" /></label>
             <button type="submit" className="btn-primary">Actualizar contraseña</button>
           </form>
-          <p className="mt-4 text-xs text-[var(--muted)]">Si no recuerdas la contraseña actual, usa “Restablecer contraseña” en la tarjeta de usuarios (admin).</p>
+          <p className="mt-4 text-xs text-[var(--muted)]">{isSuperAdmin ? "Como super admin puedes restablecer contraseñas desde la tarjeta de usuarios." : "Si necesitas restablecer tu contraseña, contacta al super administrador."}</p>
         </div>
       </div>
     </div>

@@ -91,7 +91,7 @@ export default async function RemindersPage() {
           <h2 className="page-title mt-1">Recordatorios</h2>
           <p className="page-sub">Genera y envía avisos a los servidores. Modo actual: <span className="font-semibold text-[var(--ink)]">{providerName}</span>.</p>
         </div>
-        <div className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 text-sm text-[var(--muted)]">
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--muted)]">
           Costo estimado: <span className="font-semibold text-[var(--ink)]">~COP 2,95 / mensaje</span>
         </div>
       </div>

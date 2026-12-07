@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 function slugify(name: string): string {
   return name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
+function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
 
 async function saveRole(formData: FormData) {
   "use server";
@@ -87,15 +88,25 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
   const page = Math.max(1, Number(searchParams.page || 1));
   const pageSize = 15;
   const where: Prisma.RoleWhereInput = {};
-  if (q) where.name = { contains: q };
   if (status === "active") where.active = true;
   if (status === "inactive") where.active = false;
 
-  const [total, roles, editing] = await Promise.all([
-    prisma.role.count({ where }),
-    prisma.role.findMany({ where, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { _count: { select: { assignments: true } } }, skip: (page - 1) * pageSize, take: pageSize }),
-    searchParams.edit ? prisma.role.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null),
-  ]);
+  let roles;
+  let total;
+  const editingPromise = searchParams.edit ? prisma.role.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null);
+  if (q) {
+    const all = await prisma.role.findMany({ where, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { _count: { select: { assignments: true } } } });
+    const nq = norm(q);
+    const filtered = all.filter((r) => norm(r.name).includes(nq) || norm(r.slug).includes(nq));
+    total = filtered.length;
+    roles = filtered.slice((page - 1) * pageSize, page * pageSize);
+  } else {
+    [total, roles] = await Promise.all([
+      prisma.role.count({ where }),
+      prisma.role.findMany({ where, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { _count: { select: { assignments: true } } }, skip: (page - 1) * pageSize, take: pageSize }),
+    ]);
+  }
+  const editing = await editingPromise;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const makeHref = (p: number) => `/roles?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${p}`;
 

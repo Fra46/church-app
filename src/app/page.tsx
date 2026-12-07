@@ -46,7 +46,7 @@ export default async function HomePage() {
             <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">Panel de administración de turnos, horarios y recordatorios por WhatsApp.</p>
           </div>
           <div className="relative flex flex-wrap gap-2">
-            <a href="/planner" className="inline-flex items-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[var(--brand)] shadow-sm hover:bg-[#fff8f5]">Ir al planificador</a>
+            <a href="/planner" className="inline-flex items-center rounded-lg bg-[#ffffff] px-4 py-2.5 text-sm font-semibold text-[#7a3e2c] shadow-sm hover:bg-[#fff8f5]">Ir al planificador</a>
             <a href="/reminders" className="inline-flex items-center rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15">Recordatorios</a>
           </div>
         </div>

@@ -15,6 +15,7 @@ function normalizePhone(raw: string): string {
   return digits.startsWith("+") ? digits : `+${digits}`;
 }
 function isValidPhone(phone: string) { return /^\+?\d{10,15}$/.test(phone.replace(/\s+/g, "")); }
+function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
 
 async function saveMember(formData: FormData) {
   "use server";
@@ -77,14 +78,26 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
   const page = Math.max(1, Number(searchParams.page || 1));
   const pageSize = 15;
   const where: Prisma.MemberWhereInput = {};
-  if (q) where.OR = [{ name: { contains: q } }, { phone: { contains: q } }];
   if (status === "active") where.active = true;
   if (status === "inactive") where.active = false;
 
-  const [total, members, editing, activeCount] = await Promise.all([
-    prisma.member.count({ where }),
-    prisma.member.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
-    searchParams.edit ? prisma.member.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null),
+  let members;
+  let total;
+  const editingPromise = searchParams.edit ? prisma.member.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null);
+  if (q) {
+    const all = await prisma.member.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }] });
+    const nq = norm(q);
+    const filtered = all.filter((m) => norm(m.name).includes(nq) || norm(m.phone).includes(nq) || norm(m.notes || "").includes(nq));
+    total = filtered.length;
+    members = filtered.slice((page - 1) * pageSize, page * pageSize);
+  } else {
+    [total, members] = await Promise.all([
+      prisma.member.count({ where }),
+      prisma.member.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
+    ]);
+  }
+  const [editing, activeCount] = await Promise.all([
+    editingPromise,
     prisma.member.count({ where: { active: true } }),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

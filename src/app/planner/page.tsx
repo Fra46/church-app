@@ -7,7 +7,7 @@ import { ServicesModal } from "./PlannerSections";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { month?: string; year?: string; editService?: string };
+type SearchParams = { month?: string; year?: string; editService?: string; ok?: string; error?: string };
 
 function getMonthRange(year: number, month1to12: number) {
   const start = new Date(Date.UTC(year, month1to12 - 1, 1, 0, 0, 0));
@@ -127,6 +127,44 @@ async function copyPreviousMonth(formData: FormData) {
   revalidatePath("/planner");
 }
 
+async function autoAssignMonth(formData: FormData) {
+  "use server";
+  const month = Number(formData.get("month"));
+  const year = Number(formData.get("year"));
+  if (!month || !year) return;
+  const from = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
+  const to = new Date(Date.UTC(year, month, 1, 0, 0, 0));
+  const [services, roles, members] = await Promise.all([
+    prisma.service.findMany({ where: { startsAt: { gte: from, lt: to } }, include: { assignments: true }, orderBy: { startsAt: "asc" } }),
+    prisma.role.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }] }),
+    prisma.member.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+  ]);
+  if (members.length === 0) { redirect(`/planner?month=${month}&year=${year}&error=${encodeURIComponent("No hay servidores activos para asignar.")}`); return; }
+
+  for (const service of services) {
+    const assignedMemberIds = new Set(service.assignments.map((a) => a.memberId));
+    const assignedRoleIds = new Set(service.assignments.map((a) => a.roleId));
+    const available = members.filter((m) => !assignedMemberIds.has(m.id));
+    // shuffle available
+    for (let i = available.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [available[i], available[j]] = [available[j], available[i]];
+    }
+    let cursor = 0;
+    for (const role of roles) {
+      if (assignedRoleIds.has(role.id)) continue;
+      const applies = roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" });
+      if (!applies) continue;
+      if (cursor >= available.length) break;
+      const member = available[cursor++];
+      await prisma.assignment.create({ data: { serviceId: service.id, roleId: role.id, memberId: member.id } });
+      assignedMemberIds.add(member.id);
+    }
+  }
+  revalidatePath("/planner");
+  redirect(`/planner?month=${month}&year=${year}&ok=1`);
+}
+
 export default async function PlannerPage({ searchParams }: { searchParams: SearchParams }) {
   const now = new Date();
   const year = Number(searchParams.year) || now.getFullYear();
@@ -202,8 +240,16 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
           <div className="min-w-[190px] rounded-lg border border-[var(--line)] bg-white px-4 py-2.5 text-center text-base font-bold capitalize text-[var(--ink)]">{monthLabel}</div>
           <a className="btn-ghost !py-2" href={`/planner?month=${nextMonth}&year=${nextYear}`}>→</a>
           <a className="btn-ghost !py-2" href={`/planner/print?month=${month}&year=${year}`} target="_blank">Exportar / Imprimir</a>
+          <form action={autoAssignMonth}>
+            <input type="hidden" name="month" value={month} />
+            <input type="hidden" name="year" value={year} />
+            <button className="btn-ghost !py-2" type="submit">Asignar vacíos al azar</button>
+          </form>
         </div>
       </div>
+
+      {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
+      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Asignación aleatoria aplicada a los espacios vacíos.</div>}
 
       {conflicts.length > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
