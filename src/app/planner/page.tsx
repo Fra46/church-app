@@ -235,32 +235,29 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
         </div>
 
         <div className="card p-5">
-          <h3 className="text-lg font-bold text-[var(--ink)]">{editingService ? "Editar servicio" : "Agregar evento especial"}</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">{editingService ? "Modifica fecha, hora, tipo o nota del servicio." : "Ayuno, vigilia, culto de hombres/mujeres, discipulado u otro."}</p>
-          <form action={editingService ? updateService : createSpecialService} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-            {editingService && <input type="hidden" name="id" value={editingService.id} />}
+          <h3 className="text-lg font-bold text-[var(--ink)]">Agregar evento especial</h3>
+          <p className="mt-1 text-sm text-[var(--muted)]">Ayuno, vigilia, culto de hombres/mujeres, discipulado u otro.</p>
+          <form action={createSpecialService} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
             <label className="block">
               <span className="label">Tipo</span>
-              <select name="serviceTypeId" defaultValue={editingService?.serviceTypeId || ""} className="input">
+              <select name="serviceTypeId" className="input" required defaultValue="">
+                <option value="" disabled>Selecciona...</option>
                 {serviceTypes.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
               </select>
             </label>
             <label className="block">
               <span className="label">Fecha</span>
-              <input type="date" name="date" required defaultValue={editingService ? toBogotaDate(editingService.startsAt) : ""} className="input" />
+              <input type="date" name="date" required className="input" />
             </label>
             <label className="block">
               <span className="label">Hora</span>
-              <input type="time" name="time" defaultValue={editingService ? toBogotaTime(editingService.startsAt) : "19:00"} className="input" />
+              <input type="time" name="time" required defaultValue="19:00" className="input" />
             </label>
             <label className="block">
               <span className="label">Nota</span>
-              <input type="text" name="notes" defaultValue={editingService?.notes || ""} placeholder="Ej. Vigilia" className="input" />
+              <input type="text" name="notes" maxLength={120} placeholder="Ej. Vigilia" className="input" />
             </label>
-            <div className="flex gap-2">
-              <button type="submit" className="btn-primary">{editingService ? "Guardar" : "Agregar"}</button>
-              {editingService && <a href={`/planner?month=${month}&year=${year}`} className="btn-ghost">Cancelar</a>}
-            </div>
+            <button type="submit" className="btn-primary">Agregar</button>
           </form>
         </div>
       </div>
@@ -271,8 +268,23 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
             <h2 className="text-lg font-bold text-[var(--ink)]">Matriz de asignación</h2>
             <p className="text-sm text-[var(--muted)]">Selecciona un servidor en cada celda. Se guarda automáticamente.</p>
           </div>
-          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`}>
-            <p className="mb-4 text-sm text-[var(--muted)]">Edita o elimina servicios desde aquí.</p>
+          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`} defaultOpen={!!editingService}>
+            {editingService && (
+              <div className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="font-semibold text-[var(--ink)]">Editar servicio</h4>
+                  <a href={`/planner?month=${month}&year=${year}`} className="btn-ghost !px-3 !py-1.5 !text-xs">Cancelar edición</a>
+                </div>
+                <form action={updateService} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                  <input type="hidden" name="id" value={editingService.id} />
+                  <label className="block"><span className="label">Tipo</span><select name="serviceTypeId" defaultValue={editingService.serviceTypeId} className="input">{serviceTypes.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}</select></label>
+                  <label className="block"><span className="label">Fecha</span><input type="date" name="date" required defaultValue={toBogotaDate(editingService.startsAt)} className="input" /></label>
+                  <label className="block"><span className="label">Hora</span><input type="time" name="time" required defaultValue={toBogotaTime(editingService.startsAt)} className="input" /></label>
+                  <label className="block"><span className="label">Nota</span><input type="text" name="notes" maxLength={120} defaultValue={editingService.notes || ""} className="input" /></label>
+                  <button type="submit" className="btn-primary">Guardar cambios</button>
+                </form>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead className="bg-[#fafafa] text-left text-[var(--muted)]">
@@ -287,7 +299,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
                 </thead>
                 <tbody>
                   {services.map((s) => (
-                    <tr key={s.id} className="border-t border-[var(--line)] hover:bg-[#fcfaf9]">
+                    <tr key={s.id} className={`border-t border-[var(--line)] hover:bg-[#fcfaf9] ${editingService?.id === s.id ? "bg-[var(--gold-soft)]/40" : ""}`}>
                       <td className="px-4 py-3 font-medium capitalize text-[var(--ink)]">{new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Bogota" }).format(s.startsAt)}</td>
                       <td className="px-4 py-3 text-[var(--muted)]">{new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt)}</td>
                       <td className="px-4 py-3 text-[var(--muted)]">{s.serviceType.name}</td>

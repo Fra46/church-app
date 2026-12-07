@@ -64,7 +64,7 @@ async function deleteRole(formData: FormData) {
   revalidatePath("/roles"); revalidatePath("/planner"); redirect("/roles");
 }
 
-function RoleForm({ editing }: { editing?: { id: string; name: string } | null }) {
+function RoleForm({ editing, cancelHref = "/roles" }: { editing?: { id: string; name: string } | null; cancelHref?: string }) {
   return (
     <form action={saveRole} className="space-y-4">
       <input type="hidden" name="id" value={editing?.id || ""} />
@@ -75,7 +75,7 @@ function RoleForm({ editing }: { editing?: { id: string; name: string } | null }
       {editing && <p className="text-xs text-[var(--muted)]">El identificador (slug) se mantiene para no romper reglas/asignaciones existentes.</p>}
       <div className="flex gap-2">
         <button type="submit" className="btn-primary">{editing ? "Guardar cambios" : "Agregar rol"}</button>
-        {editing && <a href="/roles" className="btn-ghost">Cancelar</a>}
+        {editing && <a href={cancelHref} className="btn-ghost">Cancelar</a>}
       </div>
     </form>
   );
@@ -113,17 +113,17 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
       </div>
 
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
-      <div className="rounded-xl border border-[#ead7b8] bg-[#fbf3e8] px-5 py-4 text-sm text-[#7a4a22]">
-        <span className="font-semibold">Regla activa:</span> <span className="font-semibold">Cena del Señor</span> solo se asigna el <span className="font-semibold">primer domingo del mes</span>.
-      </div>
 
       {editing && (
-        <div className="card p-6 max-w-2xl">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-bold text-[var(--ink)]">Editar rol</h2>
-            <a href="/roles" className="btn-ghost !px-3 !py-2 !text-xs">Cancelar</a>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+          <a href={`/roles?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} className="absolute inset-0 bg-black/40" aria-label="Cerrar" />
+          <div className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--line)] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-bold text-[var(--ink)]">Editar rol</h2>
+              <a href={`/roles?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} className="btn-ghost !px-3 !py-2 !text-xs">Cerrar</a>
+            </div>
+            <RoleForm editing={editing} cancelHref={`/roles?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} />
           </div>
-          <RoleForm editing={editing} />
         </div>
       )}
 

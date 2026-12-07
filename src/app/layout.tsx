@@ -3,6 +3,8 @@ import { Open_Sans } from "next/font/google";
 import "./globals.css";
 import { cookies } from "next/headers";
 import { verifySessionToken, getSessionCookieName } from "@/lib/auth";
+import GuidedTour from "@/components/GuidedTour";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const body = Open_Sans({
   subsets: ["latin"],
@@ -39,8 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const authed = verifySessionToken(token);
 
   return (
-    <html lang="es" className={body.variable}>
+    <html lang="es" className={body.variable} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('icc_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();`}} />
         {authed ? (
           <div className="min-h-screen lg:grid lg:grid-cols-[280px_1fr] print:block">
             {/* Sidebar */}
@@ -69,7 +72,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </nav>
 
-              <div className="border-t border-[var(--line)] px-5 py-5">
+              <div className="border-t border-[var(--line)] px-5 py-5 space-y-2">
+                <ThemeToggle className="w-full justify-center !py-2" />
+                <GuidedTour autoOpen />
                 <form action="/logout" method="post">
                   <button className="btn-ghost w-full justify-center !py-2" type="submit">Cerrar sesión</button>
                 </form>
@@ -79,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* Main */}
             <div className="min-w-0">
               {/* Mobile top bar */}
-              <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-white/95 backdrop-blur lg:hidden">
+              <header className="sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur lg:hidden" style={{ backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)" }}>
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <a href="/" className="flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -89,9 +94,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <p className="text-base font-extrabold leading-tight text-[var(--ink)]">Jireh</p>
                     </div>
                   </a>
-                  <form action="/logout" method="post">
-                    <button className="btn-ghost !px-3 !py-2 !text-xs" type="submit">Salir</button>
-                  </form>
+                  <div className="flex items-center gap-1.5">
+                    <GuidedTour className="!px-2.5 !py-2 !text-xs" label="Guía" />
+                    <ThemeToggle className="!px-2.5 !py-2 !text-xs" compact />
+                    <form action="/logout" method="post">
+                      <button className="btn-ghost !px-2.5 !py-2 !text-xs" type="submit">Salir</button>
+                    </form>
+                  </div>
                 </div>
                 <nav className="flex gap-1 overflow-x-auto border-t border-[var(--line)] px-3 py-2">
                   {navItems.map((item) => (

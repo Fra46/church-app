@@ -46,7 +46,7 @@ async function deleteMember(formData: FormData) {
   revalidatePath("/members"); revalidatePath("/planner");
 }
 
-function MemberForm({ editing }: { editing?: { id: string; name: string; phone: string; notes: string | null } | null }) {
+function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: string; name: string; phone: string; notes: string | null } | null; cancelHref?: string }) {
   return (
     <form action={saveMember} className="space-y-4">
       <input type="hidden" name="id" value={editing?.id || ""} />
@@ -65,7 +65,7 @@ function MemberForm({ editing }: { editing?: { id: string; name: string; phone: 
       </label>
       <div className="flex gap-2">
         <button type="submit" className="btn-primary">{editing ? "Guardar cambios" : "Agregar servidor"}</button>
-        {editing && <a href="/members" className="btn-ghost">Cancelar</a>}
+        {editing && <a href={cancelHref} className="btn-ghost">Cancelar</a>}
       </div>
     </form>
   );
@@ -111,12 +111,15 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
 
       {editing && (
-        <div className="card p-6 max-w-2xl">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-bold text-[var(--ink)]">Editar servidor</h2>
-            <a href="/members" className="btn-ghost !px-3 !py-2 !text-xs">Cancelar</a>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+          <a href={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} className="absolute inset-0 bg-black/40" aria-label="Cerrar" />
+          <div className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--line)] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-bold text-[var(--ink)]">Editar servidor</h2>
+              <a href={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} className="btn-ghost !px-3 !py-2 !text-xs">Cerrar</a>
+            </div>
+            <MemberForm editing={editing} cancelHref={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} />
           </div>
-          <MemberForm editing={editing} />
         </div>
       )}
 

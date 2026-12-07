@@ -41,6 +41,10 @@ export function getSessionUserId() {
 export async function getCurrentUser() {
   const id = getSessionUserId();
   if (!id) return null;
+  if (id === "admin") {
+    const email = (process.env.ADMIN_EMAIL || "pastora@iglesia.local").toLowerCase().trim();
+    return prisma.user.findUnique({ where: { email }, select: { id: true, name: true, email: true, role: true } });
+  }
   return prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true } });
 }
 

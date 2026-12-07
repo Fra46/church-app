@@ -7,12 +7,14 @@ export function ServicesModal({
   buttonLabel,
   title,
   children,
+  defaultOpen = false,
 }: {
   buttonLabel: string;
   title: string;
   children: React.ReactNode;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="btn-ghost">{buttonLabel}</button>
