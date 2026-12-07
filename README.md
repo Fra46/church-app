@@ -1,4 +1,4 @@
-# ICC Vino Nuevo Jireh — Horarios y Recordatorios por WhatsApp
+﻿# ICC Vino Nuevo Jireh — Horarios y Recordatorios por WhatsApp
 
 Aplicación web (Next.js) para la **Iglesia Cristiana Cuadrangular Vino Nuevo Jireh**. Permite armar el horario mensual de servicio (tipo tabla Word) y enviar recordatorios automáticos por WhatsApp a los servidores.
 
@@ -12,7 +12,7 @@ Aplicación web (Next.js) para la **Iglesia Cristiana Cuadrangular Vino Nuevo Ji
 - **Planificador mensual tipo tabla**: genera domingos/miércoles del mes y asigna servidores por rol.
 - **Regla de negocio**: “Cena del Señor” solo aplica el **primer domingo del mes**.
 - **Recordatorios WhatsApp**: generación de jobs con plantilla, envío dry-run o Meta Cloud API, log.
-- **Cron**: `GET /api/cron/reminders` (Vercel Cron cada hora).
+- **Cron**: `GET /api/cron/reminders` (Vercel Cron diario (Hobby)).
 - **Frontend** con identidad visual de la iglesia (paleta cálida vino/dorado).
 
 ## Stack
@@ -50,7 +50,7 @@ npm run build  # typecheck + build de producción
    ```
 3. Configurar variables en Vercel: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `WHATSAPP_PROVIDER`, etc.
 4. Build command: `npm run build` (incluye `prisma generate` por `postinstall`). Ejecutar `npx prisma db push` y `npm run db:seed` una vez contra la DB de prod.
-5. Cron: `vercel.json` ya agenda `/api/cron/reminders` cada hora. (Opcional) proteger con `CRON_SECRET`.
+5. Cron: `vercel.json` ya agenda `/api/cron/reminders` diario (8:00 AM Colombia, plan Hobby de Vercel). (Opcional) proteger con `CRON_SECRET`.
 
 ## WhatsApp (Meta Cloud API)
 - Crear app en Meta for Developers y configurar WhatsApp Business Cloud API.
