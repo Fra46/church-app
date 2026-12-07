@@ -31,31 +31,31 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
   const next = searchParams.next || "/";
 
   return (
-    <div className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden bg-[linear-gradient(160deg,#5f2f21_0%,#7a3e2c_45%,#a0624d_100%)] px-4 py-8 sm:px-8 sm:py-10">
+    <div className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden bg-[linear-gradient(160deg,#5f2f21_0%,#7a3e2c_45%,#a0624d_100%)] px-4 py-5 sm:px-8 sm:py-6">
       <div className="pointer-events-none fixed inset-0 bg-dots" />
-      <div className="relative mx-auto flex min-h-full w-full max-w-6xl flex-col items-center justify-center">
-        <div className="mb-6 flex flex-col items-center text-center text-white sm:mb-8">
+      <div className="relative mx-auto flex min-h-full w-full max-w-6xl flex-col items-center justify-center py-2">
+        <div className="mb-4 flex flex-col items-center text-center text-white sm:mb-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-24 w-24 rounded-3xl object-cover ring-4 ring-white/20 shadow-[0_12px_30px_rgba(0,0,0,0.25)] sm:h-32 sm:w-32" />
-          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em] text-white/75 sm:text-xs">Iglesia Cristiana Cuadrangular</p>
-          <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-5xl">
+          <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-20 w-20 rounded-3xl object-cover ring-4 ring-white/20 shadow-[0_12px_30px_rgba(0,0,0,0.25)] sm:h-28 sm:w-28" />
+          <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.24em] text-white/75 sm:text-xs">Iglesia Cristiana Cuadrangular</p>
+          <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-5xl">
             Vino Nuevo <span className="text-[#f1dccb]">Jireh</span>
           </h1>
-          <p className="mt-2 text-sm text-white/75">Sistema de horarios y recordatorios</p>
+          <p className="mt-1 text-sm text-white/75">Sistema de horarios y recordatorios</p>
         </div>
 
         <div className="grid w-full overflow-hidden rounded-2xl border border-white/10 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.22)] lg:grid-cols-[1.1fr_0.9fr]">
           {/* Carousel card side */}
-          <div className="min-h-[220px] sm:min-h-[340px] lg:min-h-full">
+          <div className="min-h-[190px] sm:min-h-[280px] lg:min-h-full">
             <LoginCarousel />
           </div>
 
           {/* Form side */}
-          <div className="flex items-center p-6 sm:p-10">
+          <div className="flex items-center p-5 sm:p-8 lg:p-9">
             <div className="w-full">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--brand)]">Acceso administrativo</p>
               <h2 className="mt-2 text-2xl font-extrabold text-[var(--ink)]">Iniciar sesión</h2>
-              <p className="mt-2 text-sm text-[var(--muted)]">Ingresa tus credenciales para continuar.</p>
+              <p className="mt-1 text-sm text-[var(--muted)]">Ingresa tus credenciales para continuar.</p>
 
             {hasError && (
               <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

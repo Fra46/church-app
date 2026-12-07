@@ -100,20 +100,31 @@ async function changePassword(formData: FormData) {
   const currentPassword = String(formData.get("currentPassword") || "");
   const newPassword = String(formData.get("newPassword") || "");
   const confirm = String(formData.get("confirmPassword") || "");
-  if (newPassword.length < 8) { redirect("/settings?error=La+nueva+contraseña+debe+tener+al+menos+8+caracteres"); return; }
-  if (newPassword !== confirm) { redirect("/settings?error=Las+contraseñas+no+coinciden"); return; }
+  if (newPassword.length < 8) { redirect("/settings?pwdError=La+nueva+contraseña+debe+tener+al+menos+8+caracteres#seguridad"); return; }
+  if (newPassword !== confirm) { redirect("/settings?pwdError=Las+contraseñas+nuevas+no+coinciden#seguridad"); return; }
   const user = await prisma.user.findUnique({ where: { id: current.id } });
   if (!user) { redirect("/login"); return; }
   const ok = await bcrypt.compare(currentPassword, user.passwordHash);
-  if (!ok) { redirect("/settings?error=La+contraseña+actual+es+incorrecta"); return; }
+  if (!ok) { redirect("/settings?pwdError=La+contraseña+actual+es+incorrecta#seguridad"); return; }
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await prisma.user.update({ where: { id: current.id }, data: { passwordHash } });
-  redirect("/settings?ok=1");
+  redirect("/settings?pwdOk=1#seguridad");
+}
+
+async function resetUserPassword(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id") || "");
+  const newPassword = String(formData.get("newPassword") || "");
+  if (!id) return;
+  if (newPassword.length < 8) { redirect("/settings?pwdError=La+contraseña+debe+tener+al+menos+8+caracteres#seguridad"); return; }
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({ where: { id }, data: { passwordHash } });
+  redirect("/settings?pwdOk=1#seguridad");
 }
 
 const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-export default async function SettingsPage({ searchParams }: { searchParams: { editType?: string; editRule?: string; error?: string; ok?: string } }) {
+export default async function SettingsPage({ searchParams }: { searchParams: { editType?: string; editRule?: string; error?: string; ok?: string; pwdError?: string; pwdOk?: string } }) {
   const [serviceTypes, rules, editingType, editingRule, users, currentUser] = await Promise.all([
     prisma.serviceType.findMany({ orderBy: [{ name: "asc" }], include: { _count: { select: { services: true } } } }),
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }], include: { _count: { select: { messageJobs: true } } } }),
@@ -233,18 +244,31 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2" id="seguridad">
         <div className="card p-6">
           <h3 className="text-xl font-bold text-[var(--ink)]">Usuarios administradores</h3>
           <p className="mt-1 text-sm text-[var(--muted)]">Cuentas con acceso al sistema.</p>
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-3">
             {users.map((u) => (
-              <div key={u.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
-                <div>
-                  <p className="font-medium text-[var(--ink)]">{u.name} {currentUser?.id === u.id && <span className="text-xs text-[var(--muted)]">(tu cuenta)</span>}</p>
-                  <p className="text-xs text-[var(--muted)]">{u.email}</p>
+              <div key={u.id} className="rounded-xl border border-[var(--line)] px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-[var(--ink)]">{u.name} {currentUser?.id === u.id && <span className="text-xs text-[var(--muted)]">(tu cuenta)</span>}</p>
+                    <p className="text-xs text-[var(--muted)]">{u.email}</p>
+                  </div>
+                  <span className="pill bg-[var(--brand-soft)] text-[var(--brand)]">{u.role}</span>
                 </div>
-                <span className="pill bg-[var(--brand-soft)] text-[var(--brand)]">{u.role}</span>
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-[var(--brand)]">Restablecer contraseña</summary>
+                  <form action={resetUserPassword} className="mt-3 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="id" value={u.id} />
+                    <label className="block min-w-[220px] flex-1">
+                      <span className="label">Nueva contraseña</span>
+                      <input name="newPassword" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" />
+                    </label>
+                    <button type="submit" className="btn-ghost !py-2.5">Guardar</button>
+                  </form>
+                </details>
               </div>
             ))}
           </div>
@@ -261,13 +285,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
 
         <div className="card p-6">
           <h3 className="text-xl font-bold text-[var(--ink)]">Cambiar mi contraseña</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">Actualiza la contraseña de tu cuenta ({currentUser?.email || "—"}).</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Cuenta actual: <span className="font-semibold text-[var(--ink)]">{currentUser?.email || "—"}</span></p>
+          {searchParams.pwdError && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.pwdError}</div>}
+          {searchParams.pwdOk && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Contraseña actualizada correctamente.</div>}
           <form action={changePassword} className="mt-5 space-y-3">
             <label className="block"><span className="label">Contraseña actual</span><input name="currentPassword" type="password" required className="input" /></label>
             <label className="block"><span className="label">Nueva contraseña</span><input name="newPassword" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" /></label>
             <label className="block"><span className="label">Confirmar nueva contraseña</span><input name="confirmPassword" type="password" required minLength={8} className="input" /></label>
             <button type="submit" className="btn-primary">Actualizar contraseña</button>
           </form>
+          <p className="mt-4 text-xs text-[var(--muted)]">Si no recuerdas la contraseña actual, usa “Restablecer contraseña” en la tarjeta de usuarios (admin).</p>
         </div>
       </div>
     </div>
