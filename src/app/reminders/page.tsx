@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 async function generateJobs(formData: FormData) {
   "use server";
-  const daysAhead = Number(formData.get("daysAhead") || 14);
+  const daysAhead = Math.min(90, Math.max(1, Number(formData.get("daysAhead") || 14)));
   const now = new Date();
   const until = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);
   const [assignments, rules] = await Promise.all([

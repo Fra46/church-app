@@ -48,3 +48,6 @@ prisma/*.db
 !.env.example
 
 .neon
+
+.vercel
+.env*

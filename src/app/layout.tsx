@@ -70,14 +70,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </nav>
 
               <div className="border-t border-[var(--line)] px-5 py-5">
-                <div className="mb-4 flex items-center gap-3 rounded-xl bg-[var(--bg)] px-3 py-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/logo-cuadrangular.jpg" alt="Iglesia Cuadrangular" className="h-10 w-10 rounded-lg object-contain bg-white p-0.5 ring-1 ring-[var(--line)]" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--ink)]">Iglesia Cuadrangular</p>
-                    <p className="text-[11px] text-[var(--muted)]">Vino Nuevo Jireh</p>
-                  </div>
-                </div>
                 <form action="/logout" method="post">
                   <button className="btn-ghost w-full justify-center !py-2" type="submit">Cerrar sesión</button>
                 </form>

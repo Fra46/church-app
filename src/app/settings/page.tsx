@@ -11,8 +11,10 @@ async function saveServiceType(formData: FormData) {
   const defaultDayOfWeekRaw = String(formData.get("defaultDayOfWeek") || "").trim();
   const defaultTime = String(formData.get("defaultTime") || "").trim() || null;
   const active = String(formData.get("active") || "on") === "on";
-  if (!name) return;
+  if (!name || name.length < 2 || name.length > 60) { redirect("/settings?error=Nombre+inválido"); return; }
+  if (defaultTime && !/^\d{2}:\d{2}$/.test(defaultTime)) { redirect("/settings?error=Hora+inválida"); return; }
   const defaultDayOfWeek = defaultDayOfWeekRaw === "" ? null : Number(defaultDayOfWeekRaw);
+  if (defaultDayOfWeek !== null && (defaultDayOfWeek < 0 || defaultDayOfWeek > 6)) { redirect("/settings?error=Día+inválido"); return; }
   const data = { name, defaultDayOfWeek, defaultTime, active };
   if (id) await prisma.serviceType.update({ where: { id }, data });
   else await prisma.serviceType.create({ data });
@@ -45,7 +47,9 @@ async function saveReminderRule(formData: FormData) {
   const offsetHours = Number(formData.get("offsetHours") || 24);
   const template = String(formData.get("template") || "").trim();
   const active = String(formData.get("active") || "on") === "on";
-  if (!name || !template) return;
+  if (!name || name.length < 2 || name.length > 80) { redirect("/settings?error=Nombre+inválido"); return; }
+  if (!template || template.length < 10 || template.length > 1000) { redirect("/settings?error=Plantilla+inválida"); return; }
+  if (!Number.isFinite(offsetHours) || offsetHours < 1 || offsetHours > 720) { redirect("/settings?error=Anticipación+inválida"); return; }
   const data = { name, offsetMinutes: Math.max(1, Math.round(offsetHours * 60)), template, active };
   if (id) await prisma.reminderRule.update({ where: { id }, data });
   else await prisma.reminderRule.create({ data });
@@ -105,7 +109,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
             <input type="hidden" name="id" value={editingType?.id || ""} />
             <label className="block sm:col-span-2">
               <span className="label">Nombre</span>
-              <input name="name" required defaultValue={editingType?.name || ""} placeholder="Ej. Culto Dominical" className="input" />
+              <input name="name" required minLength={2} maxLength={60} defaultValue={editingType?.name || ""} placeholder="Ej. Culto Dominical" className="input" />
             </label>
             <label className="block">
               <span className="label">Día por defecto</span>
@@ -156,15 +160,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
             <input type="hidden" name="id" value={editingRule?.id || ""} />
             <label className="block">
               <span className="label">Nombre</span>
-              <input name="name" required defaultValue={editingRule?.name || ""} placeholder="Ej. Recordatorio 24 horas antes" className="input" />
+              <input name="name" required minLength={2} maxLength={80} defaultValue={editingRule?.name || ""} placeholder="Ej. Recordatorio 24 horas antes" className="input" />
             </label>
             <label className="block">
               <span className="label">Anticipación (horas antes)</span>
-              <input name="offsetHours" type="number" min="1" step="1" required defaultValue={editingRule ? Math.round(editingRule.offsetMinutes/60) : 24} className="input !w-40" />
+              <input name="offsetHours" type="number" min="1" max="720" step="1" required defaultValue={editingRule ? Math.round(editingRule.offsetMinutes/60) : 24} className="input !w-40" />
             </label>
             <label className="block">
               <span className="label">Plantilla</span>
-              <textarea name="template" required rows={4} defaultValue={editingRule?.template || "Hola {nombre}, te recordamos que te corresponde servir en *{rol}* el {fecha} a las {hora} ({servicio}). Gracias por tu servicio."} className="input" />
+              <textarea name="template" required minLength={10} maxLength={1000} rows={4} defaultValue={editingRule?.template || "Hola {nombre}, te recordamos que te corresponde servir en *{rol}* el {fecha} a las {hora} ({servicio}). Gracias por tu servicio."} className="input" />
               <span className="mt-1 block text-xs text-[var(--muted)]">Variables: {"{nombre} {rol} {fecha} {hora} {servicio}"}</span>
             </label>
             <button type="submit" className="btn-primary">{editingRule ? "Guardar regla" : "Agregar regla"}</button>
@@ -190,15 +194,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
         </div>
       </div>
 
-      <div className="card p-6">
-        <h3 className="font-display text-xl font-bold text-[var(--ink)]">Datos de la iglesia / sistema</h3>
-        <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl bg-[var(--bg)] p-4"><p className="label">Iglesia</p><p className="font-medium text-[var(--ink)]">Iglesia Cristiana Cuadrangular Vino Nuevo Jireh</p></div>
-          <div className="rounded-xl bg-[var(--bg)] p-4"><p className="label">Horarios</p><p className="font-medium text-[var(--ink)]">Miércoles 7:00 pm · Domingos 8:30 am</p></div>
-          <div className="rounded-xl bg-[var(--bg)] p-4"><p className="label">WhatsApp</p><p className="font-medium text-[var(--ink)]">{process.env.WHATSAPP_PROVIDER === "meta" ? "Meta Cloud API (real)" : "Dry-run (prueba)"} · +57 318 2475146</p></div>
-          <div className="rounded-xl bg-[var(--bg)] p-4"><p className="label">Zona horaria</p><p className="font-medium text-[var(--ink)]">America/Bogota (UTC-5)</p></div>
-        </div>
-      </div>
+
     </div>
   );
 }
