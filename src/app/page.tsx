@@ -38,13 +38,14 @@ export default async function HomePage() {
     <div className="space-y-6">
       {/* Header band */}
       <div className="card overflow-hidden">
-        <div className="flex flex-col gap-5 bg-[linear-gradient(135deg,#6b3628_0%,#7a3e2c_35%,#a0624d_100%)] px-6 py-7 text-white sm:px-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
+        <div className="relative flex flex-col gap-5 bg-[linear-gradient(135deg,#6b3628_0%,#7a3e2c_35%,#a0624d_100%)] px-6 py-7 text-white sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="absolute inset-0 bg-dots pointer-events-none opacity-80" />
+          <div className="relative">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/70">Iglesia Cristiana Cuadrangular</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Vino Nuevo Jireh</h1>
             <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">Panel de administración de turnos, horarios y recordatorios por WhatsApp.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="relative flex flex-wrap gap-2">
             <a href="/planner" className="inline-flex items-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[var(--brand)] shadow-sm hover:bg-[#fff8f5]">Ir al planificador</a>
             <a href="/reminders" className="inline-flex items-center rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/15">Recordatorios</a>
           </div>

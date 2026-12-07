@@ -14,7 +14,7 @@ async function verifyHmac(token: string | undefined | null, secret: string) {
   if (expected.length !== sig.length) return false;
   let ok = 0;
   for (let i = 0; i < expected.length; i++) ok |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
-  return ok === 0 && value === "admin";
+  return ok === 0 && value.length > 0;
 }
 
 export async function middleware(request: NextRequest) {

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CENA_DEL_SENOR_SLUG } from "@/lib/schedule/rules";
 import CreateEntityButton from "@/components/CreateEntityButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -127,7 +128,7 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
       )}
 
       <div className="card p-5">
-        <form className="flex flex-wrap items-end gap-3" action="/roles" method="get">
+        <AutoFilterForm action="/roles" className="flex flex-wrap items-end gap-3">
           <label className="block min-w-[240px] flex-1">
             <span className="label">Buscar</span>
             <input name="q" defaultValue={q} placeholder="Nombre del rol..." className="input" />
@@ -140,9 +141,8 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
               <option value="inactive">Inactivos</option>
             </select>
           </label>
-          <button className="btn-primary" type="submit">Filtrar</button>
           {(q || status !== "all") && <a href="/roles" className="btn-ghost">Limpiar</a>}
-        </form>
+        </AutoFilterForm>
       </div>
 
       <div className="table-wrap">

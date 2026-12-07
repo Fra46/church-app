@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import CreateEntityButton from "@/components/CreateEntityButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -120,7 +121,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
       )}
 
       <div className="card p-5">
-        <form className="flex flex-wrap items-end gap-3" action="/members" method="get">
+        <AutoFilterForm action="/members" className="flex flex-wrap items-end gap-3">
           <label className="block min-w-[240px] flex-1">
             <span className="label">Buscar</span>
             <input name="q" defaultValue={q} placeholder="Nombre o teléfono..." className="input" />
@@ -133,9 +134,8 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
               <option value="inactive">Inactivos</option>
             </select>
           </label>
-          <button className="btn-primary" type="submit">Filtrar</button>
           {(q || status !== "all") && <a href="/members" className="btn-ghost">Limpiar</a>}
-        </form>
+        </AutoFilterForm>
       </div>
 
       <div className="table-wrap">

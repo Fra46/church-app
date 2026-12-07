@@ -265,54 +265,47 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
         </div>
       </div>
 
-      {/* Services list for edit/delete (modal to avoid overloading page) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--ink)]">Servicios del mes</h2>
-          <p className="text-sm text-[var(--muted)]">Administra los servicios (editar/eliminar) sin saturar la pantalla.</p>
-        </div>
-        <ServicesModal buttonLabel={`Ver servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`}>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-[#fafafa] text-left text-[var(--muted)]">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Fecha</th>
-                  <th className="px-4 py-3 font-semibold">Hora</th>
-                  <th className="px-4 py-3 font-semibold">Tipo</th>
-                  <th className="px-4 py-3 font-semibold">Nota</th>
-                  <th className="px-4 py-3 font-semibold">Asignados</th>
-                  <th className="px-4 py-3 font-semibold">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((s) => (
-                  <tr key={s.id} className="border-t border-[var(--line)] hover:bg-[#fcfaf9]">
-                    <td className="px-4 py-3 font-medium capitalize text-[var(--ink)]">{new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Bogota" }).format(s.startsAt)}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt)}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{s.serviceType.name}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{s.notes || "—"}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{s.assignments.length}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <a className="btn-ghost !px-3 !py-1.5 !text-xs" href={`/planner?month=${month}&year=${year}&editService=${s.id}`}>Editar</a>
-                        <form action={deleteService}><input type="hidden" name="id" value={s.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {services.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-[var(--muted)]">No hay servicios este mes.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </ServicesModal>
-      </div>
-
       <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-[var(--ink)]">Matriz de asignación</h2>
             <p className="text-sm text-[var(--muted)]">Selecciona un servidor en cada celda. Se guarda automáticamente.</p>
           </div>
+          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`}>
+            <p className="mb-4 text-sm text-[var(--muted)]">Edita o elimina servicios desde aquí.</p>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-[#fafafa] text-left text-[var(--muted)]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Fecha</th>
+                    <th className="px-4 py-3 font-semibold">Hora</th>
+                    <th className="px-4 py-3 font-semibold">Tipo</th>
+                    <th className="px-4 py-3 font-semibold">Nota</th>
+                    <th className="px-4 py-3 font-semibold">Asignados</th>
+                    <th className="px-4 py-3 font-semibold">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {services.map((s) => (
+                    <tr key={s.id} className="border-t border-[var(--line)] hover:bg-[#fcfaf9]">
+                      <td className="px-4 py-3 font-medium capitalize text-[var(--ink)]">{new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Bogota" }).format(s.startsAt)}</td>
+                      <td className="px-4 py-3 text-[var(--muted)]">{new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt)}</td>
+                      <td className="px-4 py-3 text-[var(--muted)]">{s.serviceType.name}</td>
+                      <td className="px-4 py-3 text-[var(--muted)]">{s.notes || "—"}</td>
+                      <td className="px-4 py-3 text-[var(--muted)]">{s.assignments.length}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-2">
+                          <a className="btn-ghost !px-3 !py-1.5 !text-xs" href={`/planner?month=${month}&year=${year}&editService=${s.id}`}>Editar</a>
+                          <form action={deleteService}><input type="hidden" name="id" value={s.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {services.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-[var(--muted)]">No hay servicios este mes.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </ServicesModal>
         </div>
         <PlannerGrid
           services={gridServices}
