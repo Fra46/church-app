@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(ADMIN)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Member {
+  id          String       @id @default(cuid())
+  name        String
+  phone       String       // E.164, e.g. +573182475146
+  active      Boolean      @default(true)
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  assignments Assignment[]
+
+  @@index([active])
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  active      Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  assignments Assignment[]
+
+  @@index([active, sortOrder])
+}
+
+model ServiceType {
+  id               String    @id @default(cuid())
+  name             String
+  /// 0=Sunday ... 6=Saturday, null for special/non-recurring types
+  defaultDayOfWeek Int?
+  /// HH:mm 24h, e.g. "09:00"
+  defaultTime      String?
+  active           Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  services         Service[]
+}
+
+model Service {
+  id            String       @id @default(cuid())
+  serviceTypeId String
+  serviceType   ServiceType  @relation(fields: [serviceTypeId], references: [id])
+  /// Date+time of the service (stored as ISO DateTime)
+  startsAt      DateTime
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  assignments   Assignment[]
+
+  @@index([startsAt])
+  @@index([serviceTypeId, startsAt])
+}
+
+model Assignment {
+  id          String       @id @default(cuid())
+  serviceId   String
+  service     Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  roleId      String
+  role        Role         @relation(fields: [roleId], references: [id])
+  memberId    String
+  member      Member       @relation(fields: [memberId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  messageJobs MessageJob[]
+
+  @@unique([serviceId, roleId])
+  @@index([memberId])
+  @@index([serviceId])
+}
+
+model ReminderRule {
+  id            String       @id @default(cuid())
+  name          String
+  /// Minutes before service starts. e.g. 1440 = 24h
+  offsetMinutes Int
+  /// Template with placeholders: {nombre} {rol} {fecha} {hora} {servicio}
+  template      String
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  messageJobs   MessageJob[]
+}
+
+model MessageJob {
+  id                String        @id @default(cuid())
+  assignmentId      String
+  assignment        Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  reminderRuleId    String
+  reminderRule      ReminderRule  @relation(fields: [reminderRuleId], references: [id])
+  scheduledFor      DateTime
+  status            MessageStatus @default(PENDING)
+  channel           String        @default("whatsapp")
+  /// Rendered message body
+  messageBody       String
+  providerMessageId String?
+  error             String?
+  sentAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([assignmentId, reminderRuleId])
+  @@index([status, scheduledFor])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
