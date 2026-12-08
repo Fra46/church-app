@@ -1,84 +1,179 @@
-﻿# ICC Vino Nuevo Jireh — Horarios y Recordatorios por WhatsApp
+﻿# ICC Vino Nuevo Jireh — Sistema de Horarios y Recordatorios
 
-Aplicación web (Next.js) para la **Iglesia Cristiana Cuadrangular Vino Nuevo Jireh**. Permite armar el horario mensual de servicio (tipo tabla Word) y enviar recordatorios automáticos por WhatsApp a los servidores.
+Aplicación web para la **Iglesia Cristiana Cuadrangular Vino Nuevo Jireh** que permite organizar el horario mensual de servicio (servidores/roles) y gestionar recordatorios por WhatsApp.
 
-> “Por tanto, id, y haced discípulos a todas las naciones.” — Mateo 28:19  
-> Horarios: **Miércoles 7:00 pm · Domingos 8:30 am** (configurables)
+> “Por tanto, id, y haced discípulos a todas las naciones.” — Mateo 28:19
 
-## Incluye
-- **Login admin** (pastores) con sesión por cookie segura.
-- **Servidores**: nombre + WhatsApp (+57), activar/desactivar.
-- **Roles/puestos configurables** (escalable, sin tocar código).
-- **Planificador mensual tipo tabla**: genera domingos/miércoles del mes y asigna servidores por rol.
-- **Regla de negocio**: “Cena del Señor” solo aplica el **primer domingo del mes**.
-- **Recordatorios WhatsApp**: generación de jobs con plantilla, envío dry-run o Meta Cloud API, log.
-- **Cron**: `GET /api/cron/reminders` (Vercel Cron diario (Hobby)).
-- **Frontend** con identidad visual de la iglesia (paleta cálida vino/dorado).
+## Funcionalidades
+
+- **Autenticación admin** con sesión segura (cookie HMAC) y control de acceso.
+- **Servidores**: nombre, WhatsApp (+57), género (opcional), notas, activar/desactivar, búsqueda normalizada.
+- **Roles/puestos configurables**: crear, editar, activar/desactivar, ordenar.
+- **Planificador mensual** tipo matriz (servicios x roles):
+  - Generación de servicios del mes.
+  - Asignación por celda con guardado automático.
+  - Detección de choques (misma persona en varios roles el mismo servicio).
+  - Copiar mes anterior.
+  - Asignación aleatoria de vacíos (respeta reglas y género para Cena del Señor).
+  - Agregar/editar/eliminar servicios (incluye eventos especiales).
+  - Exportar/imprimir y enlace público de solo lectura.
+- **Reglas de negocio**:
+  - “Cena del Señor” aplica solo el **primer domingo del mes**.
+  - Cena del Señor configurada como **2 puestos**: Hombre y Mujer.
+- **Recordatorios WhatsApp**:
+  - Reglas configurables (anticipación + plantilla con variables).
+  - Generación de mensajes pendientes (jobs) sin duplicados.
+  - Envío por adaptador `dry-run` (prueba) o Meta WhatsApp Cloud API.
+  - Historial/estado de envíos.
+  - Cron: `GET /api/cron/reminders`.
+- **Configuración**: tipos de servicio, reglas de recordatorio, usuarios admin, cambio de contraseña.
+- **Seguridad**: protección de mutaciones en servidor, restricción de super admin para gestión sensible, rate limit en login, auditoría de eventos (`/audit`, solo super admin).
+- **UI**: responsive, modo claro/oscuro, guía guiada, identidad visual de la iglesia.
 
 ## Stack
-- Next.js 14 (App Router) + TypeScript + Tailwind
-- Prisma ORM
-- **Local:** SQLite (`file:./dev.db`)
-- **Producción (recomendado):** Postgres (Neon/Supabase) en Vercel
 
-## Correr local
-```bash
-npm install
-npm run db:generate
-npm run db:push
-npm run db:seed
-npm run dev
-```
-Abrir http://localhost:3000
+- **Next.js 14** (App Router) + **TypeScript** + **Tailwind CSS**
+- **Prisma ORM** + **PostgreSQL** (Neon recomendado)
+- **Auth**: sesión HMAC en cookie + bcrypt
+- **WhatsApp**: adaptador `dry-run` / Meta Cloud API
+- **Deploy**: Vercel
 
-Login (seed): `pastora@iglesia.local` / `Cambiar123!` (cambiar en `.env`).
+## Requisitos
 
-## Pruebas (incrementales)
-```bash
-npm run test   # reglas de negocio + generador de recordatorios
-npm run build  # typecheck + build de producción
-```
+- Node.js 18+ (recomendado 20+)
+- Base de datos PostgreSQL (Neon)
 
-## Despliegue en Vercel (producción)
-1. Crear DB Postgres (Neon/Supabase) y obtener `DATABASE_URL`.
-2. En `prisma/schema.prisma` cambiar:
-   ```prisma
-   datasource db {
-     provider = "postgresql"
-     url      = env("DATABASE_URL")
-   }
+## Configuración local
+
+1. Instalar dependencias:
+   ```bash
+   npm install
    ```
-3. Configurar variables en Vercel: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `WHATSAPP_PROVIDER`, etc.
-4. Build command: `npm run build` (incluye `prisma generate` por `postinstall`). Ejecutar `npx prisma db push` y `npm run db:seed` una vez contra la DB de prod.
-5. Cron: `vercel.json` ya agenda `/api/cron/reminders` diario (8:00 AM Colombia, plan Hobby de Vercel). (Opcional) proteger con `CRON_SECRET`.
+
+2. Crear variables de entorno:
+   ```bash
+   cp .env.example .env
+   ```
+   Ajusta `DATABASE_URL`, `ADMIN_*`, `AUTH_SECRET`, etc.
+
+3. Generar cliente Prisma y aplicar esquema:
+   ```bash
+   npm run db:generate
+   npm run db:push
+   npm run db:seed
+   ```
+
+4. Iniciar en desarrollo:
+   ```bash
+   npm run dev
+   ```
+   Abrir http://localhost:3000
+
+## Variables de entorno
+
+Ver `.env.example`. Principales:
+
+```env
+# Base de datos
+DATABASE_URL="postgresql://..."
+
+# Admin inicial / bootstrap
+ADMIN_EMAIL="..."
+ADMIN_PASSWORD="..."
+ADMIN_NAME="..."
+AUTH_SECRET="cambia-este-secreto-en-produccion"
+
+# WhatsApp
+WHATSAPP_PROVIDER="dry-run" # dry-run | meta
+WHATSAPP_PHONE_NUMBER_ID=""
+WHATSAPP_ACCESS_TOKEN=""
+WHATSAPP_API_VERSION="v21.0"
+WHATSAPP_DEFAULT_COUNTRY_CODE="57"
+
+# App
+APP_TIMEZONE="America/Bogota"
+APP_BASE_URL="http://localhost:3000"
+
+# Cron (recomendado en producción)
+CRON_SECRET="..."
+```
+
+## Scripts
+
+```bash
+npm run dev          # desarrollo
+npm run build        # build de producción
+npm run start        # ejecutar build
+npm run lint         # lint
+npm run test         # pruebas (vitest)
+npm run db:generate  # prisma generate
+npm run db:push      # aplicar schema a la BD
+npm run db:seed      # seed inicial
+```
+
+## Despliegue en Vercel
+
+1. Crear proyecto en Vercel y conectar el repositorio.
+2. Configurar variables de entorno (las de `.env.example`).
+3. Usar una base Postgres (Neon recomendado) en `DATABASE_URL`.
+4. Build command: `npm run build` (incluye `prisma generate` en `postinstall`).
+5. Aplicar schema/seed una vez contra la BD de producción:
+   ```bash
+   npx prisma db push
+   npm run db:seed
+   ```
+6. Cron: `vercel.json` agenda `/api/cron/reminders` diariamente (plan Hobby). Configura `CRON_SECRET` y envíalo como `Authorization: Bearer <CRON_SECRET>`.
 
 ## WhatsApp (Meta Cloud API)
-- Crear app en Meta for Developers y configurar WhatsApp Business Cloud API.
-- Conectar el número **+57 318 2475146** (cuenta de empresa de la pastora). Revisar coexistencia/migración.
-- Crear y aprobar **plantilla de utilidad** para recordatorios iniciados por el negocio.
-- Variables:
-  ```env
-  WHATSAPP_PROVIDER=meta
-  WHATSAPP_PHONE_NUMBER_ID=...
-  WHATSAPP_ACCESS_TOKEN=...
-  WHATSAPP_API_VERSION=v21.0
-  ```
-- Coste Colombia (utilidad): ~COP 2,9455 por mensaje. A ~60–100 mensajes/mes ≈ COP 180–300/mes.
 
-## Estructura
-- `prisma/schema.prisma` — modelo de datos
-- `src/lib/auth.ts` — auth admin (HMAC cookie)
-- `src/middleware.ts` — protección de rutas
-- `src/lib/schedule/rules.ts` — reglas (Cena del Señor, zona horaria)
-- `src/lib/reminders/*` — generación de recordatorios
-- `src/lib/whatsapp/*` — adaptador WhatsApp (dry-run / Meta)
-- `src/app/planner` — planificador mensual
-- `src/app/reminders` — generación/envío/log
-- `src/app/api/cron/reminders` — cron
+1. Crear/configurar app en Meta for Developers (WhatsApp Business Cloud API).
+2. Conectar el número de la iglesia.
+3. Configurar variables:
+   ```env
+   WHATSAPP_PROVIDER=meta
+   WHATSAPP_PHONE_NUMBER_ID=...
+   WHATSAPP_ACCESS_TOKEN=...
+   ```
+4. Probar primero en `dry-run` (no envía mensajes reales).
 
-## Próximos incrementos
-- Confirmación por WhatsApp (webhook Sí/No) y re-asignación.
-- Plantillas Meta parametrizadas por nombre.
-- Exportar horario a PDF/imagen/enlace público.
-- Copiar mes anterior / autoguardado por celda.
-- Roles por usuario (varios admins).
+> Nota: los costos por mensaje/conversación dependen de la tarifa vigente de Meta/país y se pagan aparte.
+
+## Seguridad (resumen)
+
+- Sesiones firmadas (HMAC) + contraseñas con bcrypt.
+- Middleware de protección de rutas.
+- Validación/autorización en acciones de servidor y API de asignaciones.
+- Restricción de acciones sensibles al super admin.
+- Rate limit en login.
+- Auditoría de eventos de acceso/cambios.
+- Sin secretos en el repo (`.env` ignorado; usar `.env.example`).
+
+## Estructura del proyecto
+
+```text
+prisma/
+  schema.prisma        # Modelo de datos
+  seed.ts              # Datos iniciales
+src/
+  app/                 # Rutas (App Router)
+    planner/           # Planificador mensual
+    members/           # Servidores
+    roles/             # Roles
+    reminders/         # Recordatorios
+    settings/          # Configuración
+    audit/             # Auditoría (super admin)
+    api/               # Endpoints (assignments, cron)
+  components/          # Componentes UI
+  lib/
+    auth.ts            # Auth/sesión/permisos/auditoría
+    db/                # Prisma client
+    schedule/          # Reglas de horario
+    reminders/         # Generación de recordatorios
+    whatsapp/          # Adaptador WhatsApp
+```
+
+## Notas
+
+- El proyecto está pensado para uso interno de la iglesia.
+- Los costos de infraestructura/WhatsApp (Vercel, Neon, Meta) dependen del uso y plan contratado.
+- Recomendado: habilitar 2FA en GitHub/Vercel/Neon y definir `AUTH_SECRET`/`CRON_SECRET` fuertes en producción.
