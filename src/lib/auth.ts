@@ -1,9 +1,51 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/client";
 
 const COOKIE_NAME = "icc_session";
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 10;
+const loginAttempts = new Map<string, { count: number; first: number }>();
+
+export function getRequestIp() {
+  const h = headers();
+  return (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+}
+
+export function checkLoginRateLimit(key: string) {
+  const now = Date.now();
+  const rec = loginAttempts.get(key);
+  if (!rec || now - rec.first > LOGIN_WINDOW_MS) {
+    loginAttempts.set(key, { count: 1, first: now });
+    return { ok: true as const };
+  }
+  rec.count += 1;
+  if (rec.count > LOGIN_MAX_ATTEMPTS) {
+    return { ok: false as const, retryAfterMs: LOGIN_WINDOW_MS - (now - rec.first) };
+  }
+  return { ok: true as const };
+}
+
+export function resetLoginRateLimit(key: string) {
+  loginAttempts.delete(key);
+}
+
+export async function logAudit(action: string, detail?: string, opts?: { userId?: string | null; email?: string | null }) {
+  try {
+    await prisma.auditLog.create({
+      data: {
+        action,
+        detail: detail?.slice(0, 500) || null,
+        userId: opts?.userId || null,
+        email: opts?.email || null,
+        ip: getRequestIp(),
+      },
+    });
+  } catch {
+    // never block main flow on audit logging
+  }
+}
 
 function getSecret() {
   return process.env.AUTH_SECRET || process.env.ADMIN_PASSWORD || "dev-secret-change-me";
@@ -46,6 +88,20 @@ export async function getCurrentUser() {
     return prisma.user.findUnique({ where: { email }, select: { id: true, name: true, email: true, role: true } });
   }
   return prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true } });
+}
+
+export const SUPER_ADMIN_EMAIL = "andresfzapatamar@gmail.com";
+
+export async function requireAdmin() {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("No autorizado");
+  return user;
+}
+
+export async function requireSuperAdmin() {
+  const user = await requireAdmin();
+  if (user.email.toLowerCase() !== SUPER_ADMIN_EMAIL) throw new Error("No autorizado");
+  return user;
 }
 
 export function isAuthenticated() {

@@ -1,13 +1,14 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, requireAdmin, requireSuperAdmin, logAudit } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 async function saveServiceType(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "").trim();
   const name = String(formData.get("name") || "").trim();
   const defaultDayOfWeekRaw = String(formData.get("defaultDayOfWeek") || "").trim();
@@ -25,6 +26,7 @@ async function saveServiceType(formData: FormData) {
 
 async function deleteServiceType(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
   const count = await prisma.service.count({ where: { serviceTypeId: id } });
@@ -35,6 +37,7 @@ async function deleteServiceType(formData: FormData) {
 
 async function toggleServiceType(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   const active = String(formData.get("active") || "") === "true";
   if (!id) return;
@@ -44,6 +47,7 @@ async function toggleServiceType(formData: FormData) {
 
 async function saveReminderRule(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "").trim();
   const name = String(formData.get("name") || "").trim();
   const offsetHours = Number(formData.get("offsetHours") || 24);
@@ -60,6 +64,7 @@ async function saveReminderRule(formData: FormData) {
 
 async function deleteReminderRule(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
   const count = await prisma.messageJob.count({ where: { reminderRuleId: id } });
@@ -70,6 +75,7 @@ async function deleteReminderRule(formData: FormData) {
 
 async function toggleReminderRule(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   const active = String(formData.get("active") || "") === "true";
   if (!id) return;
@@ -79,6 +85,7 @@ async function toggleReminderRule(formData: FormData) {
 
 async function createAdminUser(formData: FormData) {
   "use server";
+  await requireSuperAdmin();
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
@@ -89,14 +96,14 @@ async function createAdminUser(formData: FormData) {
   if (exists) { redirect("/settings?error=Ya+existe+un+usuario+con+ese+correo"); return; }
   const passwordHash = await bcrypt.hash(password, 10);
   await prisma.user.create({ data: { name, email, passwordHash, role: "ADMIN" } });
+  await logAudit("admin_created", `email=${email}`, { userId: (await getCurrentUser())?.id, email: (await getCurrentUser())?.email });
   revalidatePath("/settings");
   redirect("/settings?ok=1");
 }
 
 async function changePassword(formData: FormData) {
   "use server";
-  const current = await getCurrentUser();
-  if (!current) { redirect("/login"); return; }
+  const current = await requireAdmin();
   const currentPassword = String(formData.get("currentPassword") || "");
   const newPassword = String(formData.get("newPassword") || "");
   const confirm = String(formData.get("confirmPassword") || "");
@@ -108,6 +115,7 @@ async function changePassword(formData: FormData) {
   if (!ok) { redirect("/settings?pwdError=La+contraseña+actual+es+incorrecta#seguridad"); return; }
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await prisma.user.update({ where: { id: current.id }, data: { passwordHash } });
+  await logAudit("password_changed", "self-service", { userId: current.id, email: current.email });
   redirect("/settings?pwdOk=1#seguridad");
 }
 
@@ -124,6 +132,7 @@ async function resetUserPassword(formData: FormData) {
   if (newPassword.length < 8) { redirect("/settings?pwdError=La+contraseña+debe+tener+al+menos+8+caracteres#seguridad"); return; }
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await prisma.user.update({ where: { id }, data: { passwordHash } });
+  await logAudit("password_reset", `target=${id}`, { userId: current.id, email: current.email });
   redirect("/settings?pwdOk=1#seguridad");
 }
 

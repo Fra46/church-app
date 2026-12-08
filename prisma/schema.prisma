@@ -144,3 +144,16 @@ model AppSetting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String?
+  email     String?
+  action    String
+  detail    String?
+  ip        String?
+
+  @@index([createdAt])
+  @@index([action])
+}

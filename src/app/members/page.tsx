@@ -1,9 +1,10 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import CreateEntityButton from "@/components/CreateEntityButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import type { Prisma } from "@prisma/client";
+import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g,
 
 async function saveMember(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "").trim();
   const name = String(formData.get("name") || "").trim();
   const phone = normalizePhone(String(formData.get("phone") || "").trim());
@@ -34,6 +36,7 @@ async function saveMember(formData: FormData) {
 
 async function toggleMember(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   const active = String(formData.get("active") || "") === "true";
   if (!id) return;
@@ -42,6 +45,7 @@ async function toggleMember(formData: FormData) {
 }
 async function deleteMember(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
   await prisma.assignment.deleteMany({ where: { memberId: id } });

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { roleAppliesToService } from "@/lib/schedule/rules";
+import { requireAdmin } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
+    await requireAdmin();
     const body = await request.json();
     const serviceId = String(body.serviceId || "");
     const roleId = String(body.roleId || "");
@@ -46,6 +48,8 @@ export async function POST(request: Request) {
       conflicts: conflicts.map((c) => ({ roleName: c.role.name })),
     });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Error interno" }, { status: 500 });
+    const msg = e instanceof Error ? e.message : "Error interno";
+    const status = msg === "No autorizado" ? 401 : 500;
+    return NextResponse.json({ error: msg }, { status });
   }
 }

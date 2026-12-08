@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { roleAppliesToService } from "@/lib/schedule/rules";
+import { requireAdmin } from "@/lib/auth";
 import PlannerGrid from "./PlannerGrid";
 import { ServicesModal } from "./PlannerSections";
 
@@ -29,6 +30,7 @@ function toBogotaTime(date: Date) {
 
 async function generateMonthServices(formData: FormData) {
   "use server";
+  await requireAdmin();
   const year = Number(formData.get("year"));
   const month = Number(formData.get("month"));
   if (!year || !month) return;
@@ -50,6 +52,7 @@ async function generateMonthServices(formData: FormData) {
 
 async function createSpecialService(formData: FormData) {
   "use server";
+  await requireAdmin();
   const serviceTypeId = String(formData.get("serviceTypeId") || "");
   const date = String(formData.get("date") || "");
   const time = String(formData.get("time") || "19:00");
@@ -62,6 +65,7 @@ async function createSpecialService(formData: FormData) {
 
 async function updateService(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   const serviceTypeId = String(formData.get("serviceTypeId") || "");
   const date = String(formData.get("date") || "");
@@ -76,6 +80,7 @@ async function updateService(formData: FormData) {
 
 async function deleteService(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
   await prisma.service.delete({ where: { id } });
@@ -92,6 +97,7 @@ function weekdayShort(date: Date, timeZone: string) {
 
 async function copyPreviousMonth(formData: FormData) {
   "use server";
+  await requireAdmin();
   const year = Number(formData.get("year"));
   const month = Number(formData.get("month"));
   if (!year || !month) return;
@@ -129,6 +135,7 @@ async function copyPreviousMonth(formData: FormData) {
 
 async function autoAssignMonth(formData: FormData) {
   "use server";
+  await requireAdmin();
   const month = Number(formData.get("month"));
   const year = Number(formData.get("year"));
   if (!month || !year) return;

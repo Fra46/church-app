@@ -1,10 +1,11 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CENA_DEL_SENOR_SLUG } from "@/lib/schedule/rules";
 import CreateEntityButton from "@/components/CreateEntityButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import type { Prisma } from "@prisma/client";
+import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g,
 
 async function saveRole(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "").trim();
   const name = String(formData.get("name") || "").trim();
   if (!name || name.length < 2 || name.length > 60) { redirect(`/roles?error=Nombre+inválido${id ? `&edit=${id}` : ""}`); return; }
@@ -33,6 +35,7 @@ async function saveRole(formData: FormData) {
 
 async function toggleRole(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || ""); const active = String(formData.get("active") || "") === "true";
   if (!id) return;
   await prisma.role.update({ where: { id }, data: { active: !active } });
@@ -41,6 +44,7 @@ async function toggleRole(formData: FormData) {
 
 async function moveRole(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || ""); const dir = String(formData.get("dir") || "");
   const roles = await prisma.role.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
   const idx = roles.findIndex((r) => r.id === id);
@@ -57,6 +61,7 @@ async function moveRole(formData: FormData) {
 
 async function deleteRole(formData: FormData) {
   "use server";
+  await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
   const count = await prisma.assignment.count({ where: { roleId: id } });

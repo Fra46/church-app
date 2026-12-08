@@ -1,21 +1,30 @@
+﻿import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import fs from "fs";
 import path from "path";
-import { makeSessionToken, validateAdminLogin, verifySessionToken, getSessionCookieName } from "@/lib/auth";
+import { makeSessionToken, validateAdminLogin, verifySessionToken, getSessionCookieName, checkLoginRateLimit, resetLoginRateLimit, getRequestIp, logAudit } from "@/lib/auth";
 import LoginCarousel from "./LoginCarousel";
 
 export const dynamic = "force-dynamic";
 
 async function loginAction(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
   const next = String(formData.get("next") || "/");
+  const ip = getRequestIp();
+  const limit = checkLoginRateLimit(`${ip}:${email}`);
+  if (!limit.ok) {
+    await logAudit("login_rate_limited", `email=${email}`, { email });
+    redirect(`/login?error=rate&next=${encodeURIComponent(next)}`);
+  }
   const result = await validateAdminLogin(email, password);
   if (!result.ok) {
+    await logAudit("login_failed", `email=${email}`, { email });
     redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
   }
+  resetLoginRateLimit(`${ip}:${email}`);
+  await logAudit("login_success", `email=${email}`, { userId: result.userId, email });
   cookies().set(getSessionCookieName(), makeSessionToken(result.userId), {
     httpOnly: true,
     sameSite: "lax",
@@ -30,6 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
   const token = cookies().get(getSessionCookieName())?.value;
   if (verifySessionToken(token)) redirect(searchParams.next || "/");
   const hasError = searchParams.error === "1";
+  const rateLimited = searchParams.error === "rate";
   const next = searchParams.next || "/";
   const imagesDir = path.join(process.cwd(), "public", "images");
   let slides: string[] = [];
@@ -39,7 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
       .map((f) => `/images/${encodeURIComponent(f)}`);
   } catch {}
-  if (slides.length === 0) slides = ["/images/slide-1.jpg"];
+  if (slides.length === 0) slides = ["/images/slide-01.jpg"];
 
   return (
     <div className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden bg-[linear-gradient(160deg,#5f2f21_0%,#7a3e2c_45%,#a0624d_100%)] px-4 py-5 sm:px-8 sm:py-6">
@@ -68,42 +78,47 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
               <h2 className="mt-2 text-2xl font-extrabold text-[var(--ink)]">Iniciar sesión</h2>
               <p className="mt-1 text-sm text-[var(--muted)]">Ingresa tus credenciales para continuar.</p>
 
-            {hasError && (
-              <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Correo o contraseña incorrectos. Verifica tus datos.
-              </div>
-            )}
+              {rateLimited && (
+                <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  Demasiados intentos. Espera unos minutos e inténtalo de nuevo.
+                </div>
+              )}
+              {hasError && (
+                <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  Correo o contraseña incorrectos. Verifica tus datos.
+                </div>
+              )}
 
-            <form action={loginAction} className="mt-8 space-y-5">
-              <input type="hidden" name="next" value={next} />
-              <label className="block">
-                <span className="label">Correo electrónico</span>
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className="input"
-                  placeholder="correo@ejemplo.com"
-                />
-              </label>
-              <label className="block">
-                <span className="label">Contraseña</span>
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  minLength={4}
-                  autoComplete="current-password"
-                  className="input"
-                  placeholder="Ingresa tu contraseña"
-                />
-              </label>
-              <button type="submit" className="btn-primary w-full !py-3">Entrar al sistema</button>
-            </form>
+              <form action={loginAction} className="mt-8 space-y-5">
+                <input type="hidden" name="next" value={next} />
+                <label className="block">
+                  <span className="label">Correo electrónico</span>
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    className="input"
+                    placeholder="correo@ejemplo.com"
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Contraseña</span>
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={4}
+                    autoComplete="current-password"
+                    className="input"
+                    placeholder="Ingresa tu contraseña"
+                  />
+                </label>
+                <button type="submit" className="btn-primary w-full !py-3">Entrar al sistema</button>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </div>
   );

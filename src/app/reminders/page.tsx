@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth";
 import { generateReminderJobs } from "@/lib/reminders/generator";
 import { getWhatsAppProvider } from "@/lib/whatsapp";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 async function generateJobs(formData: FormData) {
   "use server";
+  await requireAdmin();
   const daysAhead = Math.min(90, Math.max(1, Number(formData.get("daysAhead") || 14)));
   const now = new Date();
   const until = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);
@@ -42,6 +44,7 @@ async function generateJobs(formData: FormData) {
 
 async function sendPending(formData: FormData) {
   "use server";
+  await requireAdmin();
   const mode = String(formData.get("mode") || "due");
   const now = new Date();
   const where = mode === "all" ? { status: "PENDING" as const } : { status: "PENDING" as const, scheduledFor: { lte: now } };
@@ -64,6 +67,7 @@ async function sendPending(formData: FormData) {
 
 async function clearJobs() {
   "use server";
+  await requireAdmin();
   await prisma.messageJob.deleteMany({});
   revalidatePath("/reminders");
 }
