@@ -263,7 +263,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
           <form action={autoAssignMonth}>
             <input type="hidden" name="month" value={month} />
             <input type="hidden" name="year" value={year} />
-            <button className="btn-ghost !py-2" type="submit">Asignar vacíos al azar</button>
+            <button className="btn-ghost !py-2" type="submit" data-tour="auto-assign">Asignar vacíos al azar</button>
           </form>
         </div>
       </div>
@@ -334,7 +334,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
             <h2 className="text-lg font-bold text-[var(--ink)]">Matriz de asignación</h2>
             <p className="text-sm text-[var(--muted)]">Selecciona un servidor en cada celda. Se guarda automáticamente.</p>
           </div>
-          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`} defaultOpen={!!editingService}>
+          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`} defaultOpen={!!editingService} buttonDataTour="services-month">
             {editingService && (
               <div className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4">
                 <div className="flex items-center justify-between gap-3">

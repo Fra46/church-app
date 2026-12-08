@@ -57,7 +57,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" data-tour="kpis">
         <Kpi label="Servidores activos" value={members} href="/members" note="Disponibles para asignar" icon="◌" />
         <Kpi label="Roles activos" value={roles} href="/roles" note="Puestos configurados" icon="◈" />
         <Kpi label="Servicios" value={services} href="/planner" note="Programados en calendario" icon="▦" />

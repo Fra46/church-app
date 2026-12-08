@@ -261,8 +261,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
 
       <div className="grid gap-6 xl:grid-cols-2" id="seguridad">
         <div className="card p-6">
-          <h3 className="text-xl font-bold text-[var(--ink)]">Usuarios administradores</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">Cuentas con acceso al sistema.</p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-xl font-bold text-[var(--ink)]">Usuarios administradores</h3>
+              <p className="mt-1 text-sm text-[var(--muted)]">Cuentas con acceso al sistema.</p>
+            </div>
+            {isSuperAdmin && <a href="/audit" className="btn-ghost !px-3 !py-2 !text-xs">Ver auditoría</a>}
+          </div>
           <div className="mt-4 space-y-3">
             {users.map((u) => (
               <div key={u.id} className="rounded-xl border border-[var(--line)] px-4 py-3">
