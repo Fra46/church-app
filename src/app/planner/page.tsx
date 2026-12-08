@@ -150,15 +150,28 @@ async function autoAssignMonth(formData: FormData) {
       const j = Math.floor(Math.random() * (i + 1));
       [available[i], available[j]] = [available[j], available[i]];
     }
-    let cursor = 0;
+    const pick = (predicate?: (m: (typeof members)[number]) => boolean) => {
+      const idx = available.findIndex((m) => !assignedMemberIds.has(m.id) && (!predicate || predicate(m)));
+      if (idx < 0) return null;
+      const [m] = available.splice(idx, 1);
+      assignedMemberIds.add(m.id);
+      return m;
+    };
+
     for (const role of roles) {
       if (assignedRoleIds.has(role.id)) continue;
       const applies = roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" });
       if (!applies) continue;
-      if (cursor >= available.length) break;
-      const member = available[cursor++];
+      let member = null;
+      if (role.slug === "cena-del-senor-hombre" || role.slug === "cena-del-senor" && role.name.toLowerCase().includes("hombre")) {
+        member = pick((m) => m.gender === "MALE") || pick();
+      } else if (role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"))) {
+        member = pick((m) => m.gender === "FEMALE") || pick();
+      } else {
+        member = pick();
+      }
+      if (!member) break;
       await prisma.assignment.create({ data: { serviceId: service.id, roleId: role.id, memberId: member.id } });
-      assignedMemberIds.add(member.id);
     }
   }
   revalidatePath("/planner");
@@ -366,6 +379,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
           </ServicesModal>
         </div>
         <PlannerGrid
+          key={`${year}-${month}-${services.length}-${services.reduce((n, s) => n + s.assignments.length, 0)}`}
           services={gridServices}
           roles={roles.map((r) => ({ id: r.id, name: r.name, slug: r.slug }))}
           members={members.map((m) => ({ id: m.id, name: m.name }))}

@@ -23,10 +23,12 @@ async function saveMember(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   const phone = normalizePhone(String(formData.get("phone") || "").trim());
   const notes = String(formData.get("notes") || "").trim() || null;
+  const genderRaw = String(formData.get("gender") || "").trim();
+  const gender = genderRaw === "MALE" || genderRaw === "FEMALE" ? genderRaw : null;
   if (!name || name.length < 2 || name.length > 80) return redirect("/members?error=Nombre+inválido");
   if (!isValidPhone(phone)) return redirect(`/members?error=Teléfono+inválido${id ? `&edit=${id}` : ""}`);
-  if (id) await prisma.member.update({ where: { id }, data: { name, phone, notes } });
-  else await prisma.member.create({ data: { name, phone, notes } });
+  if (id) await prisma.member.update({ where: { id }, data: { name, phone, notes, gender } });
+  else await prisma.member.create({ data: { name, phone, notes, gender } });
   revalidatePath("/members"); redirect("/members?ok=1");
 }
 
@@ -47,7 +49,7 @@ async function deleteMember(formData: FormData) {
   revalidatePath("/members"); revalidatePath("/planner");
 }
 
-function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: string; name: string; phone: string; notes: string | null } | null; cancelHref?: string }) {
+function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: string; name: string; phone: string; notes: string | null; gender?: "MALE" | "FEMALE" | null } | null; cancelHref?: string }) {
   return (
     <form action={saveMember} className="space-y-4">
       <input type="hidden" name="id" value={editing?.id || ""} />
@@ -59,6 +61,14 @@ function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: stri
         <span className="label">WhatsApp</span>
         <input name="phone" required minLength={10} maxLength={15} pattern="[\d\s+]{10,15}" defaultValue={editing?.phone || ""} placeholder="3182475146" className="input" />
         <span className="mt-1 block text-xs text-[var(--muted)]">Se normaliza a formato +57 automáticamente.</span>
+      </label>
+      <label className="block">
+        <span className="label">Género (opcional)</span>
+        <select name="gender" defaultValue={editing?.gender || ""} className="input">
+          <option value="">Sin especificar</option>
+          <option value="MALE">Hombre</option>
+          <option value="FEMALE">Mujer</option>
+        </select>
       </label>
       <label className="block">
         <span className="label">Nota (opcional)</span>
@@ -173,7 +183,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
                       {m.name.split(" ").filter(Boolean).slice(0,2).map(p=>p[0]).join("").toUpperCase()}
                     </div>
                     <div>
-                      <p className="font-medium text-[var(--ink)]">{m.name}</p>
+                      <p className="font-medium text-[var(--ink)]">{m.name} {m.gender === "MALE" ? <span className="ml-1 text-[10px] text-[var(--muted)]">· Hombre</span> : m.gender === "FEMALE" ? <span className="ml-1 text-[10px] text-[var(--muted)]">· Mujer</span> : null}</p>
                       {m.notes && <p className="text-xs text-[var(--muted)]">{m.notes}</p>}
                     </div>
                   </div>

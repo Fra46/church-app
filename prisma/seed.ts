@@ -23,7 +23,8 @@ async function main() {
     { name: "Audiovisuales", slug: "audiovisuales", sortOrder: 4 },
     { name: "Parqueadero", slug: "parqueadero", sortOrder: 5 },
     { name: "Ujieres", slug: "ujieres", sortOrder: 6 },
-    { name: "Cena del Señor", slug: "cena-del-senor", sortOrder: 7 },
+    { name: "Cena del Señor (Hombre)", slug: "cena-del-senor-hombre", sortOrder: 7 },
+    { name: "Cena del Señor (Mujer)", slug: "cena-del-senor-mujer", sortOrder: 8 },
   ];
 
   for (const r of roles) {

@@ -1,4 +1,10 @@
 export const CENA_DEL_SENOR_SLUG = "cena-del-senor";
+export const CENA_DEL_SENOR_HOMBRE_SLUG = "cena-del-senor-hombre";
+export const CENA_DEL_SENOR_MUJER_SLUG = "cena-del-senor-mujer";
+
+export function isCenaDelSenorRole(slug: string) {
+  return slug === CENA_DEL_SENOR_SLUG || slug.startsWith("cena-del-senor");
+}
 
 const WEEKDAY_TO_INDEX: Record<string, number> = {
   Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
@@ -39,7 +45,7 @@ export function roleAppliesToService(params: {
 }): boolean {
   const timeZone = params.timeZone ?? "America/Bogota";
   const dayOfWeek = params.serviceDayOfWeek ?? getDayOfWeekInTimeZone(params.serviceStartsAt, timeZone);
-  if (params.roleSlug === CENA_DEL_SENOR_SLUG) {
+  if (isCenaDelSenorRole(params.roleSlug)) {
     return dayOfWeek === 0 && isFirstSundayOfMonth(params.serviceStartsAt, timeZone);
   }
   return true;
