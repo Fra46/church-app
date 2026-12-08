@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import fs from "fs";
+import path from "path";
 import { makeSessionToken, validateAdminLogin, verifySessionToken, getSessionCookieName } from "@/lib/auth";
 import LoginCarousel from "./LoginCarousel";
 
@@ -29,6 +31,15 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
   if (verifySessionToken(token)) redirect(searchParams.next || "/");
   const hasError = searchParams.error === "1";
   const next = searchParams.next || "/";
+  const imagesDir = path.join(process.cwd(), "public", "images");
+  let slides: string[] = [];
+  try {
+    slides = fs.readdirSync(imagesDir)
+      .filter((f) => /\.(jpg|jpeg|png|webp|avif)$/i.test(f))
+      .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+      .map((f) => `/images/${encodeURIComponent(f)}`);
+  } catch {}
+  if (slides.length === 0) slides = ["/images/slide-1.jpg"];
 
   return (
     <div className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden bg-[linear-gradient(160deg,#5f2f21_0%,#7a3e2c_45%,#a0624d_100%)] px-4 py-5 sm:px-8 sm:py-6">
@@ -47,7 +58,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
         <div className="grid w-full overflow-hidden rounded-2xl border border-white/10 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.22)] lg:grid-cols-[1.1fr_0.9fr]">
           {/* Carousel card side */}
           <div className="min-h-[190px] sm:min-h-[280px] lg:min-h-full">
-            <LoginCarousel />
+            <LoginCarousel slides={slides} />
           </div>
 
           {/* Form side */}
