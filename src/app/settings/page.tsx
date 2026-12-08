@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
-import { getCurrentUser, requireAdmin, requireSuperAdmin, logAudit, isSuperAdminEmail } from "@/lib/auth";
+import { getCurrentUser, requireAdmin, requireSuperAdmin, logAudit, isSuperAdminUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -85,18 +85,19 @@ async function toggleReminderRule(formData: FormData) {
 
 async function createAdminUser(formData: FormData) {
   "use server";
-  await requireSuperAdmin();
+  const current = await requireSuperAdmin();
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
+  const role = String(formData.get("role") || "ADMIN") === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN";
   if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido"); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido"); return; }
   if (password.length < 8) { redirect("/settings?error=La+contraseña+debe+tener+al+menos+8+caracteres"); return; }
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) { redirect("/settings?error=Ya+existe+un+usuario+con+ese+correo"); return; }
   const passwordHash = await bcrypt.hash(password, 10);
-  await prisma.user.create({ data: { name, email, passwordHash, role: "ADMIN" } });
-  await logAudit("admin_created", `email=${email}`, { userId: (await getCurrentUser())?.id, email: (await getCurrentUser())?.email });
+  await prisma.user.create({ data: { name, email, passwordHash, role } });
+  await logAudit("admin_created", `email=${email} role=${role}`, { userId: current.id, email: current.email });
   revalidatePath("/settings");
   redirect("/settings?ok=1");
 }
@@ -122,7 +123,7 @@ async function changePassword(formData: FormData) {
 async function resetUserPassword(formData: FormData) {
   "use server";
   const current = await getCurrentUser();
-  if (!current || !isSuperAdminEmail(current.email)) {
+  if (!current || !isSuperAdminUser(current)) {
     redirect("/settings?pwdError=No+tienes+permiso+para+restablecer+contraseñas#seguridad");
     return;
   }
@@ -136,6 +137,49 @@ async function resetUserPassword(formData: FormData) {
   redirect("/settings?pwdOk=1#seguridad");
 }
 
+async function updateAdminUser(formData: FormData) {
+  "use server";
+  const current = await requireSuperAdmin();
+  const id = String(formData.get("id") || "").trim();
+  const name = String(formData.get("name") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const role = String(formData.get("role") || "ADMIN");
+  if (!id) return;
+  if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido#seguridad"); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido#seguridad"); return; }
+  if (role !== "ADMIN" && role !== "SUPER_ADMIN") { redirect("/settings?error=Rol+inválido#seguridad"); return; }
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) { redirect("/settings?error=Usuario+no+encontrado#seguridad"); return; }
+  const dup = await prisma.user.findUnique({ where: { email } });
+  if (dup && dup.id !== id) { redirect("/settings?error=Ya+existe+un+usuario+con+ese+correo#seguridad"); return; }
+  if (existing.role === "SUPER_ADMIN" && role !== "SUPER_ADMIN") {
+    const superCount = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+    if (superCount <= 1) { redirect("/settings?error=Debe+existir+al+menos+un+super+admin#seguridad"); return; }
+  }
+  await prisma.user.update({ where: { id }, data: { name, email, role: role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN" } });
+  await logAudit("admin_updated", `target=${id} email=${email} role=${role}`, { userId: current.id, email: current.email });
+  revalidatePath("/settings");
+  redirect("/settings?ok=1#seguridad");
+}
+
+async function deleteAdminUser(formData: FormData) {
+  "use server";
+  const current = await requireSuperAdmin();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) return;
+  if (id === current.id) { redirect("/settings?error=No+puedes+eliminar+tu+propia+cuenta#seguridad"); return; }
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target) return;
+  if (target.role === "SUPER_ADMIN") {
+    const superCount = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+    if (superCount <= 1) { redirect("/settings?error=No+puedes+eliminar+el+último+super+admin#seguridad"); return; }
+  }
+  await prisma.user.delete({ where: { id } });
+  await logAudit("admin_deleted", `target=${id} email=${target.email}`, { userId: current.id, email: current.email });
+  revalidatePath("/settings");
+  redirect("/settings?ok=1#seguridad");
+}
+
 const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 export default async function SettingsPage({ searchParams }: { searchParams: { editType?: string; editRule?: string; error?: string; ok?: string; pwdError?: string; pwdOk?: string } }) {
@@ -147,7 +191,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, role: true } }),
     getCurrentUser(),
   ]);
-  const isSuperAdmin = isSuperAdminEmail(currentUser?.email);
+  const isSuperAdmin = isSuperAdminUser(currentUser);
 
   return (
     <div className="space-y-6">
@@ -276,33 +320,59 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
                     <p className="font-medium text-[var(--ink)]">{u.name} {currentUser?.id === u.id && <span className="text-xs text-[var(--muted)]">(tu cuenta)</span>}</p>
                     <p className="text-xs text-[var(--muted)]">{u.email}</p>
                   </div>
-                  <span className="pill bg-[var(--brand-soft)] text-[var(--brand)]">{u.role}</span>
+                  <span className={`pill ${u.role === "SUPER_ADMIN" ? "bg-amber-100 text-amber-800" : "bg-[var(--brand-soft)] text-[var(--brand)]"}`}>{u.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "ADMIN"}</span>
                 </div>
                 {isSuperAdmin && (
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-semibold text-[var(--brand)]">Restablecer contraseña</summary>
-                    <form action={resetUserPassword} className="mt-3 flex flex-wrap items-end gap-2">
+                    <summary className="cursor-pointer text-xs font-semibold text-[var(--brand)]">Editar / gestionar</summary>
+                    <form action={updateAdminUser} className="mt-3 space-y-2">
+                      <input type="hidden" name="id" value={u.id} />
+                      <label className="block"><span className="label">Nombre</span><input name="name" defaultValue={u.name} required minLength={2} maxLength={80} className="input" /></label>
+                      <label className="block"><span className="label">Correo</span><input name="email" type="email" defaultValue={u.email} required className="input" /></label>
+                      <label className="block"><span className="label">Rol</span>
+                        <select name="role" defaultValue={u.role} className="input">
+                          <option value="ADMIN">ADMIN</option>
+                          <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                        </select>
+                      </label>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button type="submit" className="btn-ghost !py-2">Guardar cambios</button>
+                      </div>
+                    </form>
+                    <form action={resetUserPassword} className="mt-3 flex flex-wrap items-end gap-2 border-t border-[var(--line)] pt-3">
                       <input type="hidden" name="id" value={u.id} />
                       <label className="block min-w-[220px] flex-1">
                         <span className="label">Nueva contraseña</span>
                         <input name="newPassword" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" />
                       </label>
-                      <button type="submit" className="btn-ghost !py-2.5">Guardar</button>
+                      <button type="submit" className="btn-ghost !py-2.5">Restablecer</button>
+                    </form>
+                    <form action={deleteAdminUser} className="mt-3 border-t border-[var(--line)] pt-3">
+                      <input type="hidden" name="id" value={u.id} />
+                      <button type="submit" className="btn-danger !py-2">Eliminar usuario</button>
                     </form>
                   </details>
                 )}
               </div>
             ))}
           </div>
-          <div className="mt-6 border-t border-[var(--line)] pt-5">
-            <h4 className="font-semibold text-[var(--ink)]">Agregar administrador</h4>
-            <form action={createAdminUser} className="mt-4 space-y-3">
-              <label className="block"><span className="label">Nombre</span><input name="name" required minLength={2} maxLength={80} className="input" placeholder="Nombre" /></label>
-              <label className="block"><span className="label">Correo</span><input name="email" type="email" required className="input" placeholder="correo@ejemplo.com" /></label>
-              <label className="block"><span className="label">Contraseña temporal</span><input name="password" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" /></label>
-              <button type="submit" className="btn-primary">Crear usuario</button>
-            </form>
-          </div>
+          {isSuperAdmin && (
+            <div className="mt-6 border-t border-[var(--line)] pt-5">
+              <h4 className="font-semibold text-[var(--ink)]">Agregar administrador</h4>
+              <form action={createAdminUser} className="mt-4 space-y-3">
+                <label className="block"><span className="label">Nombre</span><input name="name" required minLength={2} maxLength={80} className="input" placeholder="Nombre" /></label>
+                <label className="block"><span className="label">Correo</span><input name="email" type="email" required className="input" placeholder="correo@ejemplo.com" /></label>
+                <label className="block"><span className="label">Rol</span>
+                  <select name="role" defaultValue="ADMIN" className="input">
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  </select>
+                </label>
+                <label className="block"><span className="label">Contraseña temporal</span><input name="password" type="password" required minLength={8} className="input" placeholder="Mínimo 8 caracteres" /></label>
+                <button type="submit" className="btn-primary">Crear usuario</button>
+              </form>
+            </div>
+          )}
         </div>
 
         <div className="card p-6">
@@ -316,7 +386,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
             <label className="block"><span className="label">Confirmar nueva contraseña</span><input name="confirmPassword" type="password" required minLength={8} className="input" /></label>
             <button type="submit" className="btn-primary">Actualizar contraseña</button>
           </form>
-          <p className="mt-4 text-xs text-[var(--muted)]">{isSuperAdmin ? "Como super admin puedes restablecer contraseñas desde la tarjeta de usuarios." : "Si necesitas restablecer tu contraseña, contacta al super administrador."}</p>
+          <p className="mt-4 text-xs text-[var(--muted)]">{isSuperAdmin ? "Como super admin puedes crear, editar, eliminar y restablecer contraseñas de usuarios." : "Si necesitas cambios de cuenta, contacta al super administrador."}</p>
         </div>
       </div>
     </div>

@@ -99,6 +99,11 @@ export function isSuperAdminEmail(email?: string | null) {
   return !!email && SUPER_ADMIN_EMAILS.includes(email.toLowerCase());
 }
 
+export function isSuperAdminUser(user: { email: string; role?: string } | null | undefined) {
+  if (!user) return false;
+  return user.role === "SUPER_ADMIN" || isSuperAdminEmail(user.email);
+}
+
 export async function requireAdmin() {
   const user = await getCurrentUser();
   if (!user) throw new Error("No autorizado");
@@ -107,7 +112,7 @@ export async function requireAdmin() {
 
 export async function requireSuperAdmin() {
   const user = await requireAdmin();
-  if (!isSuperAdminEmail(user.email)) throw new Error("No autorizado");
+  if (!isSuperAdminUser(user)) throw new Error("No autorizado");
   return user;
 }
 
