@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
-import { getCurrentUser, requireAdmin, requireSuperAdmin, logAudit } from "@/lib/auth";
+import { getCurrentUser, requireAdmin, requireSuperAdmin, logAudit, isSuperAdminEmail } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -122,7 +122,7 @@ async function changePassword(formData: FormData) {
 async function resetUserPassword(formData: FormData) {
   "use server";
   const current = await getCurrentUser();
-  if (!current || current.email.toLowerCase() !== "andresfzapatamar@gmail.com") {
+  if (!current || !isSuperAdminEmail(current.email)) {
     redirect("/settings?pwdError=No+tienes+permiso+para+restablecer+contraseñas#seguridad");
     return;
   }
@@ -147,7 +147,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
     prisma.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, role: true } }),
     getCurrentUser(),
   ]);
-  const isSuperAdmin = currentUser?.email?.toLowerCase() === "andresfzapatamar@gmail.com";
+  const isSuperAdmin = isSuperAdminEmail(currentUser?.email);
 
   return (
     <div className="space-y-6">

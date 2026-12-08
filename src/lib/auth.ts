@@ -90,7 +90,14 @@ export async function getCurrentUser() {
   return prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true } });
 }
 
-export const SUPER_ADMIN_EMAIL = "andresfzapatamar@gmail.com";
+export const SUPER_ADMIN_EMAILS = [
+  "andresfzapatamar@gmail.com",
+  "germare2015@hotmail.es",
+];
+
+export function isSuperAdminEmail(email?: string | null) {
+  return !!email && SUPER_ADMIN_EMAILS.includes(email.toLowerCase());
+}
 
 export async function requireAdmin() {
   const user = await getCurrentUser();
@@ -100,7 +107,7 @@ export async function requireAdmin() {
 
 export async function requireSuperAdmin() {
   const user = await requireAdmin();
-  if (user.email.toLowerCase() !== SUPER_ADMIN_EMAIL) throw new Error("No autorizado");
+  if (!isSuperAdminEmail(user.email)) throw new Error("No autorizado");
   return user;
 }
 
