@@ -2,7 +2,28 @@
 
 import { useEffect, useState } from "react";
 
-const fallback = ["/images/slide-1.jpg", "/images/slide-2.jpg", "/images/slide-3.jpg", "/images/slide-4.jpg"];
+const fallback = [
+  "/images/IMG-20261207-WA0034.jpg",
+  "/images/IMG-20261207-WA0036.jpg",
+  "/images/IMG-20261207-WA0045.jpg",
+  "/images/IMG-20261207-WA0046.jpg",
+  "/images/IMG-20261207-WA0054.jpg",
+  "/images/IMG-20261207-WA0056.jpg",
+  "/images/IMG-20261207-WA0057.jpg",
+  "/images/IMG-20261207-WA0060.jpg",
+  "/images/IMG-20261207-WA0063.jpg",
+  "/images/IMG-20261207-WA0066.jpg",
+  "/images/SaveClip.App_465776896_18001246001692985_7487019913063731492_n.jpg.webp",
+  "/images/SaveClip.App_650997132_17987261453955414_4547550857348365535_n_565.jpg.webp",
+  "/images/SaveClip.App_653674826_18046465514723939_9160305005439109312_n_565.jpg.webp",
+  "/images/SaveClip.App_658419791_18112387348752951_3411055355584631699_n_566.jpg.webp",
+  "/images/SaveClip.App_670782761_18064127801692985_1528894234671676558_n.jpg.webp",
+  "/images/SaveClip.App_671813812_18064127987692985_4299542734821100643_n.jpg.webp",
+  "/images/SaveClip.App_707489916_18069359432692985_6875370852113046951_n.jpg.webp",
+  "/images/SaveClip.App_708537181_18069359414692985_5964902450552692825_n.jpg.webp",
+  encodeURI("/images/WhatsApp Image 2026-12-07 at 5.28.37 PM.jpeg"),
+  encodeURI("/images/WhatsApp Image 2026-12-07 at 5.34.48 PM.jpeg"),
+];
 
 export default function LoginCarousel({ slides = fallback }: { slides?: string[] }) {
   const list = slides.length > 0 ? slides : fallback;
