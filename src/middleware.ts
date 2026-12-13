@@ -28,6 +28,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/brand") ||
     pathname.startsWith("/public") ||
     pathname.startsWith("/privacy") ||
+    pathname.startsWith("/terms") ||
     /\.(png|jpg|jpeg|svg|webp|ico|css|js|txt)$/.test(pathname)
   ) {
     return NextResponse.next();
