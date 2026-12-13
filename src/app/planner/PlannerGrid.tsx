@@ -155,7 +155,7 @@ export default function PlannerGrid({ services, roles, members }: Props) {
       setConflicts((p) => ({ ...p, [serviceId]: local }));
       return { ...prev, [serviceId]: nextRow };
     });
-    void saveCell(serviceId, roleId, memberId);
+    saveCell(serviceId, roleId, memberId).catch(() => undefined);
   }
 
   function cenaValue(serviceId: string) {
@@ -225,7 +225,7 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                           {isCena ? (
                             <select
                               value={val}
-                              onChange={(e) => void saveCena(s.id, e.target.value)}
+                              onChange={(e) => { saveCena(s.id, e.target.value).catch(() => undefined); }}
                               className={`input !py-2 ${val ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${st === "error" ? "border-red-300" : ""}`}
                             >
                               <option value="">— Sin asignar —</option>
