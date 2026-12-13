@@ -9,13 +9,13 @@ export default function ThemeToggle({ className = "", compact = false }: { class
     const saved = localStorage.getItem("icc_theme");
     const isDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     setDark(isDark);
-    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
   }, []);
 
   function toggle() {
     const next = !dark;
     setDark(next);
-    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
+    document.documentElement.dataset.theme = next ? "dark" : "light";
     localStorage.setItem("icc_theme", next ? "dark" : "light");
   }
 

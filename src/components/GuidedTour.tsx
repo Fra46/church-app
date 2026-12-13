@@ -89,7 +89,14 @@ export default function GuidedTour({ autoOpen = false, className = "", label = "
 
   const modal = open ? (
     <div className="fixed inset-0 z-[400]">
-      <div className="absolute inset-0 bg-black/35" onClick={close} />
+      <div
+        className="absolute inset-0 bg-black/35"
+        role="button"
+        tabIndex={0}
+        aria-label="Cerrar guía"
+        onClick={close}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") close(); }}
+      />
       {rect && (
         <div className="pointer-events-none fixed rounded-xl border-2 border-[var(--gold)] shadow-[0_0_0_9999px_rgba(0,0,0,0.20)]" style={{ top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: rect.height + 12 }} />
       )}

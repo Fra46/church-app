@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { randomInt } from "crypto";
 import { roleAppliesToService } from "@/lib/schedule/rules";
 import { requireAdmin } from "@/lib/auth";
 import PlannerGrid from "./PlannerGrid";
@@ -165,7 +164,7 @@ async function autoAssignMonth(formData: FormData) {
     const available = members.filter((m) => !assignedMemberIds.has(m.id));
     // shuffle available
     for (let i = available.length - 1; i > 0; i--) {
-      const j = randomInt(i + 1);
+      const j = Math.floor(Math.random() * (i + 1));
       [available[i], available[j]] = [available[j], available[i]];
     }
     const pick = (predicate?: (m: (typeof members)[number]) => boolean) => {
@@ -403,7 +402,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
                             <input type="hidden" name="id" value={s.id} />
                             <input type="hidden" name="month" value={month} />
                             <input type="hidden" name="year" value={year} />
-                            <button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button>
+                            <button type="submit" className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button>
                           </form>
                         </div>
                       </td>

@@ -217,8 +217,8 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap gap-2">
                     <a href={`/members?edit=${m.id}&q=${encodeURIComponent(q)}&status=${status}&page=${page}`} className="btn-ghost !px-3 !py-1.5 !text-xs">Editar</a>
-                    <form action={toggleMember}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="active" value={String(m.active)} /><button className="btn-ghost !px-3 !py-1.5 !text-xs">{m.active ? "Desactivar" : "Activar"}</button></form>
-                    <form action={deleteMember}><input type="hidden" name="id" value={m.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                    <form action={toggleMember}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="active" value={String(m.active)} /><button type="submit" className="btn-ghost !px-3 !py-1.5 !text-xs">{m.active ? "Desactivar" : "Activar"}</button></form>
+                    <form action={deleteMember}><input type="hidden" name="id" value={m.id} /><button type="submit" className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
                   </div>
                 </td>
               </tr>
@@ -239,3 +239,4 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
     </div>
   );
 }
+
