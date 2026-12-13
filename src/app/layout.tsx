@@ -121,9 +121,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <footer className="border-t border-[var(--line)] px-4 py-4 text-xs text-[var(--muted)] sm:px-6 lg:px-8">
                 <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2">
                   <p>© {new Date().getFullYear()} Iglesia Cristiana Cuadrangular Vino Nuevo Jireh. Todos los derechos reservados.</p>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <a href="/privacy" className="font-medium text-[var(--brand)] hover:underline">Política de privacidad</a>
                     <a href="/terms" className="font-medium text-[var(--brand)] hover:underline">Condiciones del servicio</a>
+                    <a href="/data-deletion" className="font-medium text-[var(--brand)] hover:underline">Eliminación de datos</a>
                   </div>
                 </div>
               </footer>
@@ -135,9 +136,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <footer className="border-t border-[var(--line)] px-4 py-4 text-xs text-[var(--muted)] sm:px-6">
               <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2">
                 <p>© {new Date().getFullYear()} ICC Vino Nuevo Jireh. Todos los derechos reservados.</p>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <a href="/privacy" className="font-medium text-[var(--brand)] hover:underline">Política de privacidad</a>
                   <a href="/terms" className="font-medium text-[var(--brand)] hover:underline">Condiciones del servicio</a>
+                  <a href="/data-deletion" className="font-medium text-[var(--brand)] hover:underline">Eliminación de datos</a>
                 </div>
               </div>
             </footer>

@@ -20,7 +20,7 @@ const STEPS: Step[] = [
 
 const KEY = "icc_tour_step";
 
-export default function GuidedTour({ autoOpen = false, className = "", label = "Guía rápida" }: { autoOpen?: boolean; className?: string; label?: string }) {
+export default function GuidedTour({ autoOpen = false, className = "", label = "Guía rápida" }: Readonly<{ autoOpen?: boolean; className?: string; label?: string }>) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [mounted, setMounted] = useState(false);
