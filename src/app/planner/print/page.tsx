@@ -19,7 +19,7 @@ async function createShareLink() {
   revalidatePath("/planner/print");
 }
 
-export default async function PlannerPrintPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function PlannerPrintPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const now = new Date();
   const year = Number(searchParams.year) || now.getFullYear();
   const month = Number(searchParams.month) || (now.getMonth() + 1);

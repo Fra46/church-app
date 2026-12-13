@@ -235,7 +235,7 @@ async function autoAssignMonth(formData: FormData) {
   redirect(`/planner?month=${month}&year=${year}&ok=1`);
 }
 
-export default async function PlannerPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function PlannerPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const now = new Date();
   const year = Number(searchParams.year) || now.getFullYear();
   const month = Number(searchParams.month) || (now.getMonth() + 1);

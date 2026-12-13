@@ -11,7 +11,7 @@ function getMonthRange(year: number, month1to12: number) {
   return { start, end };
 }
 
-export default async function PublicSchedulePage({ searchParams }: { searchParams: SearchParams }) {
+export default async function PublicSchedulePage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const token = String(searchParams.token || "");
   const share = token ? await prisma.appSetting.findUnique({ where: { key: "share_token" } }) : null;
   if (!share || share.value !== token) {

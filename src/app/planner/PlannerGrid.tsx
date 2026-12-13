@@ -46,6 +46,13 @@ function pickCenaRole(cenaRoles: Role[], keyword: "hombre" | "mujer", fallback: 
   return byName || fallback;
 }
 
+function resolveCouple(m: Member, spouse: Member) {
+  const male = m.gender === "MALE" ? m : spouse.gender === "MALE" ? spouse : null;
+  const female = m.gender === "FEMALE" ? m : spouse.gender === "FEMALE" ? spouse : null;
+  if (!male || !female) return null;
+  return { value: `${male.id}|${female.id}`, label: `${male.name}, ${female.name}` };
+}
+
 function buildCoupleOptions(members: Member[]) {
   const byId = new Map(members.map((m) => [m.id, m]));
   const opts: Array<{ value: string; label: string }> = [];
@@ -54,13 +61,10 @@ function buildCoupleOptions(members: Member[]) {
     if (!m.spouseId) continue;
     const spouse = byId.get(m.spouseId);
     if (!spouse) continue;
-    const male = m.gender === "MALE" ? m : spouse.gender === "MALE" ? spouse : null;
-    const female = m.gender === "FEMALE" ? m : spouse.gender === "FEMALE" ? spouse : null;
-    if (!male || !female) continue;
-    const pairKey = `${male.id}|${female.id}`;
-    if (seen.has(pairKey)) continue;
-    seen.add(pairKey);
-    opts.push({ value: pairKey, label: `${male.name}, ${female.name}` });
+    const couple = resolveCouple(m, spouse);
+    if (!couple || seen.has(couple.value)) continue;
+    seen.add(couple.value);
+    opts.push(couple);
   }
   opts.sort((a, b) => a.label.localeCompare(b.label, "es"));
   return opts;
@@ -113,7 +117,7 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
   function setSavedState(k: string, serviceId: string, nextRow: Record<string, string>) {
     setCellState((p) => ({ ...p, [k]: "saved" }));
     setConflicts((p) => ({ ...p, [serviceId]: computeConflicts(serviceId, nextRow) }));
-    setValues((prev) => ({ ...prev, [serviceId]: { ...(prev[serviceId] || {}), ...nextRow } }));
+    setValues((prev) => ({ ...prev, [serviceId]: { ...(prev[serviceId] ?? {}), ...nextRow } }));
     setTimeout(() => setCellState((p) => (p[k] === "saved" ? { ...p, [k]: "idle" } : p)), 1200);
   }
 
@@ -128,7 +132,7 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
     setRowMsg((p) => ({ ...p, [serviceId]: "" }));
     try {
       await saveAssignment(serviceId, roleId, memberId);
-      const nextRow = { ...(values[serviceId] || {}), [roleId]: memberId };
+      const nextRow = { ...(values[serviceId] ?? {}), [roleId]: memberId };
       setSavedState(k, serviceId, nextRow);
     } catch (e) {
       setErrorState(k, serviceId, e);
@@ -146,7 +150,7 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
       if (coupleKey) [hombreId, mujerId] = coupleKey.split("|");
       await saveAssignment(serviceId, cenaHombre.id, hombreId);
       await saveAssignment(serviceId, cenaMujer.id, mujerId);
-      const nextRow = { ...(values[serviceId] || {}), [cenaHombre.id]: hombreId, [cenaMujer.id]: mujerId };
+      const nextRow = { ...(values[serviceId] ?? {}), [cenaHombre.id]: hombreId, [cenaMujer.id]: mujerId };
       setSavedState(k, serviceId, nextRow);
     } catch (e) {
       setErrorState(k, serviceId, e);
@@ -154,7 +158,7 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
   }
 
   function onChange(serviceId: string, roleId: string, memberId: string) {
-    const nextRow = { ...(values[serviceId] || {}), [roleId]: memberId };
+    const nextRow = { ...(values[serviceId] ?? {}), [roleId]: memberId };
     setValues((prev) => ({ ...prev, [serviceId]: nextRow }));
     setConflicts((p) => ({ ...p, [serviceId]: computeConflicts(serviceId, nextRow) }));
     void saveCell(serviceId, roleId, memberId);
@@ -175,9 +179,14 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
     return [memberName(h), memberName(m)].filter(Boolean).join(", ");
   }
 
+  function getCenaApplies(service: ServiceRow) {
+    if (!cenaHombre) return false;
+    return service.applies[cenaHombre.id];
+  }
+
   function getCellInfo(service: ServiceRow, role: Role) {
     const isCena = isCenaSlug(role.slug);
-    const applies = isCena ? (cenaHombre ? service.applies[cenaHombre.id] : false) : service.applies[role.id];
+    const applies = isCena ? getCenaApplies(service) : service.applies[role.id];
     const value = isCena ? cenaValue(service.id) : (values[service.id]?.[role.id] || "");
     const state = cellState[key(service.id, isCena ? "__cena__" : role.id)] || "idle";
     return { isCena, applies, value, state };

@@ -33,7 +33,7 @@ async function loginAction(formData: FormData) {
   redirect(next.startsWith("/") ? next : "/");
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: { error?: string; next?: string } }) {
+export default async function LoginPage({ searchParams }: Readonly<{ searchParams: { error?: string; next?: string } }>) {
   const token = cookies().get(getSessionCookieName())?.value;
   if (verifySessionToken(token)) redirect(searchParams.next || "/");
   const hasError = searchParams.error === "1";
