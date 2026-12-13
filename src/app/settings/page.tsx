@@ -91,7 +91,7 @@ async function createAdminUser(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "ADMIN") === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN";
   if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido"); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido"); return; }
+  if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) { redirect("/settings?error=Correo+inválido"); return; }
   if (password.length < 8) { redirect("/settings?error=La+contraseña+debe+tener+al+menos+8+caracteres"); return; }
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) { redirect("/settings?error=Ya+existe+un+usuario+con+ese+correo"); return; }
@@ -146,7 +146,7 @@ async function updateAdminUser(formData: FormData) {
   const role = String(formData.get("role") ?? "ADMIN");
   if (!id) return;
   if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido#seguridad"); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido#seguridad"); return; }
+  if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) { redirect("/settings?error=Correo+inválido#seguridad"); return; }
   if (role !== "ADMIN" && role !== "SUPER_ADMIN") { redirect("/settings?error=Rol+inválido#seguridad"); return; }
   const existing = await prisma.user.findUnique({ where: { id } });
   if (!existing) { redirect("/settings?error=Usuario+no+encontrado#seguridad"); return; }
@@ -182,7 +182,7 @@ async function deleteAdminUser(formData: FormData) {
 
 const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-export default async function SettingsPage({ searchParams }: { searchParams: { editType?: string; editRule?: string; error?: string; ok?: string; pwdError?: string; pwdOk?: string } }) {
+export default async function SettingsPage({ searchParams }: Readonly<{ searchParams: { editType?: string; editRule?: string; error?: string; ok?: string; pwdError?: string; pwdOk?: string } }>) {
   const [serviceTypes, rules, editingType, editingRule, users, currentUser] = await Promise.all([
     prisma.serviceType.findMany({ orderBy: [{ name: "asc" }], include: { _count: { select: { services: true } } } }),
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }], include: { _count: { select: { messageJobs: true } } } }),

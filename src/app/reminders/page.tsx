@@ -43,7 +43,8 @@ async function generateJobs(formData: FormData) {
     } catch { /* duplicate */ }
   }
   revalidatePath("/reminders");
-  redirect(`/reminders?ok=${encodeURIComponent(created > 0 ? `Se generaron ${created} recordatorio(s).` : "No había recordatorios nuevos para generar.")}`);
+  const okMsg = created > 0 ? `Se generaron ${created} recordatorio(s).` : "No había recordatorios nuevos para generar.";
+  redirect(`/reminders?ok=${encodeURIComponent(okMsg)}`);
 }
 
 async function sendPending(formData: FormData) {
@@ -70,7 +71,8 @@ async function sendPending(formData: FormData) {
     if (res.ok) sent++; else failed++;
   }
   revalidatePath("/reminders");
-  redirect(`/reminders?ok=${encodeURIComponent(pending.length === 0 ? "No había recordatorios pendientes para enviar." : `Envío procesado: ${sent} enviado(s), ${failed} fallido(s).`)}`);
+  const okMsg = pending.length === 0 ? "No había recordatorios pendientes para enviar." : `Envío procesado: ${sent} enviado(s), ${failed} fallido(s).`;
+  redirect(`/reminders?ok=${encodeURIComponent(okMsg)}`);
 }
 
 async function clearJobs() {
@@ -81,7 +83,7 @@ async function clearJobs() {
   redirect(`/reminders?ok=${encodeURIComponent("Historial de recordatorios limpiado correctamente.")}`);
 }
 
-export default async function RemindersPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function RemindersPage({ searchParams }: Readonly<{ searchParams: { ok?: string; error?: string } }>) {
   const [rules, jobs, upcomingCount] = await Promise.all([
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }] }),
     prisma.messageJob.findMany({

@@ -22,7 +22,6 @@ async function saveRole(formData: FormData) {
   if (!name || name.length < 2 || name.length > 60) {
     const edit = id ? `&edit=${id}` : "";
     redirect(`/roles?error=Nombre+inválido${edit}`);
-    return;
   }
   if (id) {
     await prisma.role.update({ where: { id }, data: { name } });
@@ -75,7 +74,7 @@ async function deleteRole(formData: FormData) {
   revalidatePath("/roles"); revalidatePath("/planner"); redirect(`/roles?ok=${encodeURIComponent("Rol eliminado correctamente.")}`);
 }
 
-function RoleForm({ editing, cancelHref = "/roles" }: { editing?: { id: string; name: string } | null; cancelHref?: string }) {
+function RoleForm({ editing, cancelHref = "/roles" }: Readonly<{ editing?: { id: string; name: string } | null; cancelHref?: string }>) {
   return (
     <form action={saveRole} className="space-y-4">
       <input type="hidden" name="id" value={editing?.id || ""} />
@@ -92,7 +91,7 @@ function RoleForm({ editing, cancelHref = "/roles" }: { editing?: { id: string; 
   );
 }
 
-export default async function RolesPage({ searchParams }: { searchParams: { edit?: string; q?: string; status?: string; error?: string; ok?: string; page?: string } }) {
+export default async function RolesPage({ searchParams }: Readonly<{ searchParams: { edit?: string; q?: string; status?: string; error?: string; ok?: string; page?: string } }>) {
   const q = (searchParams.q || "").trim();
   const status = searchParams.status || "all";
   const page = Math.max(1, Number(searchParams.page || 1));

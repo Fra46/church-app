@@ -13,6 +13,12 @@ const ACTION_LABELS: Record<string, string> = {
   admin_created: "Admin creado",
 };
 
+function auditTone(action: string) {
+  if (action.includes("failed") || action.includes("rate")) return "bg-red-50 text-red-700";
+  if (action.includes("password") || action.includes("admin")) return "bg-amber-50 text-amber-800";
+  return "bg-emerald-50 text-emerald-700";
+}
+
 export default async function AuditPage() {
   let user;
   try {
@@ -59,7 +65,7 @@ export default async function AuditPage() {
                     {new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "medium", timeZone: "America/Bogota" }).format(l.createdAt)}
                   </td>
                   <td className="px-5 py-3">
-                    <span className={`pill ${l.action.includes("failed") || l.action.includes("rate") ? "bg-red-50 text-red-700" : l.action.includes("password") || l.action.includes("admin") ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>
+                    <span className={`pill ${auditTone(l.action)}`}>
                       {ACTION_LABELS[l.action] || l.action}
                     </span>
                   </td>
