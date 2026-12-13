@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {authed ? (
           <div className="min-h-screen lg:grid lg:grid-cols-[280px_1fr] print:block">
             {/* Sidebar */}
-            <aside className="hidden border-r border-[var(--line)] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
+            <aside className="hidden border-r border-[var(--line)] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="border-b border-[var(--line)] px-6 py-6">
                 <a href="/" className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
