@@ -135,8 +135,8 @@ export async function validateAdminLogin(email: string, password: string) {
 
   // Fallback to env admin (bootstrap)
   const expectedEmail = (process.env.ADMIN_EMAIL || "pastora@iglesia.local").toLowerCase().trim();
-  const expectedPassword = process.env.ADMIN_PASSWORD || "Cambiar123!";
-  if (normalized === expectedEmail && password === expectedPassword) {
+  const expectedPassword = process.env.ADMIN_PASSWORD;
+  if (expectedPassword && normalized === expectedEmail && password === expectedPassword) {
     // ensure user exists in DB
     const hash = await bcrypt.hash(password, 10);
     const upserted = await prisma.user.upsert({

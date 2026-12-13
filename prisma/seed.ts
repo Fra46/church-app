@@ -5,8 +5,11 @@ const prisma = new PrismaClient();
 
 async function main() {
   const adminEmail = process.env.ADMIN_EMAIL || "pastora@iglesia.local";
-  const adminPassword = process.env.ADMIN_PASSWORD || "Cambiar123!";
+  const adminPassword = process.env.ADMIN_PASSWORD;
   const adminName = process.env.ADMIN_NAME || "Pastora";
+  if (!adminPassword) {
+    throw new Error("ADMIN_PASSWORD es requerido para ejecutar el seed.");
+  }
 
   const passwordHash = await bcrypt.hash(adminPassword, 10);
   await prisma.user.upsert({

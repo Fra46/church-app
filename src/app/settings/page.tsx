@@ -248,8 +248,8 @@ export default async function SettingsPage({ searchParams }: Readonly<{ searchPa
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <a href={`/settings?editType=${st.id}`} className="btn-ghost !px-3 !py-1.5 !text-xs">Editar</a>
-                  <form action={toggleServiceType}><input type="hidden" name="id" value={st.id} /><input type="hidden" name="active" value={String(st.active)} /><button className="btn-ghost !px-3 !py-1.5 !text-xs">{st.active ? "Desactivar" : "Activar"}</button></form>
-                  <form action={deleteServiceType}><input type="hidden" name="id" value={st.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                  <form action={toggleServiceType}><input type="hidden" name="id" value={st.id} /><input type="hidden" name="active" value={String(st.active)} /><button type="submit" className="btn-ghost !px-3 !py-1.5 !text-xs">{st.active ? "Desactivar" : "Activar"}</button></form>
+                  <form action={deleteServiceType}><input type="hidden" name="id" value={st.id} /><button type="submit" className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
                 </div>
               </div>
             ))}
@@ -293,8 +293,8 @@ export default async function SettingsPage({ searchParams }: Readonly<{ searchPa
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <a href={`/settings?editRule=${r.id}`} className="btn-ghost !px-3 !py-1.5 !text-xs">Editar</a>
-                    <form action={toggleReminderRule}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="active" value={String(r.active)} /><button className="btn-ghost !px-3 !py-1.5 !text-xs">{r.active?"Desactivar":"Activar"}</button></form>
-                    <form action={deleteReminderRule}><input type="hidden" name="id" value={r.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                    <form action={toggleReminderRule}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="active" value={String(r.active)} /><button type="submit" className="btn-ghost !px-3 !py-1.5 !text-xs">{r.active?"Desactivar":"Activar"}</button></form>
+                    <form action={deleteReminderRule}><input type="hidden" name="id" value={r.id} /><button type="submit" className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
                   </div>
                 </div>
               </div>

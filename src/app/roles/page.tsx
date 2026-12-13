@@ -185,8 +185,8 @@ export default async function RolesPage({ searchParams }: Readonly<{ searchParam
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
                     <span className="mr-2 text-[var(--muted)]">{r.sortOrder}</span>
-                    <form action={moveRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="dir" value="up" /><button className="rounded-md border border-[var(--line)] px-2 py-1 text-xs hover:bg-white disabled:opacity-30" disabled={idx===0 && page===1}>↑</button></form>
-                    <form action={moveRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="dir" value="down" /><button className="rounded-md border border-[var(--line)] px-2 py-1 text-xs hover:bg-white disabled:opacity-30" disabled={idx===roles.length-1 && page===totalPages}>↓</button></form>
+                    <form action={moveRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="dir" value="up" /><button type="submit" className="rounded-md border border-[var(--line)] px-2 py-1 text-xs hover:bg-white disabled:opacity-30" disabled={idx===0 && page===1}>↑</button></form>
+                    <form action={moveRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="dir" value="down" /><button type="submit" className="rounded-md border border-[var(--line)] px-2 py-1 text-xs hover:bg-white disabled:opacity-30" disabled={idx===roles.length-1 && page===totalPages}>↓</button></form>
                   </div>
                 </td>
                 <td className="px-4 py-3">
@@ -199,8 +199,8 @@ export default async function RolesPage({ searchParams }: Readonly<{ searchParam
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
                     <a href={`/roles?edit=${r.id}&q=${encodeURIComponent(q)}&status=${status}&page=${page}`} className="btn-ghost !px-3 !py-1.5 !text-xs">Editar</a>
-                    <form action={toggleRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="active" value={String(r.active)} /><button className="btn-ghost !px-3 !py-1.5 !text-xs">{r.active ? "Desactivar" : "Activar"}</button></form>
-                    <form action={deleteRole}><input type="hidden" name="id" value={r.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                    <form action={toggleRole}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="active" value={String(r.active)} /><button type="submit" className="btn-ghost !px-3 !py-1.5 !text-xs">{r.active ? "Desactivar" : "Activar"}</button></form>
+                    <form action={deleteRole}><input type="hidden" name="id" value={r.id} /><button type="submit" className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
                   </div>
                 </td>
               </tr>
