@@ -52,23 +52,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="min-h-screen lg:grid lg:grid-cols-[280px_1fr] print:block">
             {/* Sidebar */}
             <aside className="hidden border-r border-[var(--line)] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="border-b border-[var(--line)] px-6 py-6">
+              <div className="border-b border-[var(--line)] px-5 py-4">
                 <a href="/" className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-12 w-12 rounded-xl object-cover ring-1 ring-[var(--line)]" />
+                  <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-10 w-10 rounded-lg object-cover ring-1 ring-[var(--line)]" />
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--brand)]">ICC Vino Nuevo</p>
-                    <p className="text-lg font-extrabold leading-tight text-[var(--ink)]">Jireh</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--brand)]">ICC Vino Nuevo</p>
+                    <p className="text-base font-extrabold leading-tight text-[var(--ink)]">Jireh</p>
                   </div>
                 </a>
-                <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">Sistema de horarios y recordatorios de servicio.</p>
+                <p className="mt-2 text-[11px] leading-snug text-[var(--muted)]">Horarios y recordatorios.</p>
               </div>
 
-              <nav className="flex-1 px-3 py-4">
-                <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Módulos</p>
-                <div className="space-y-1">
+              <nav className="flex-1 px-3 py-3">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Módulos</p>
+                <div className="space-y-0.5">
                   {navItems.map((item) => (
-                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
+                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
                       <span className="text-[var(--muted)]"><NavIcon href={item.href} /></span>
                       <span>{item.label}</span>
                     </a>
@@ -76,7 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </nav>
 
-              <div className="border-t border-[var(--line)] px-5 py-5 space-y-2">
+              <div className="border-t border-[var(--line)] px-4 py-3 space-y-2">
                 <ThemeToggle className="w-full justify-center !py-2" />
                 <GuidedTour autoOpen />
                 <form action="/logout" method="post">
