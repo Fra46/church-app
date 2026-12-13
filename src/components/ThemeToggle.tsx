@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export default function ThemeToggle({ className = "", compact = false }: { className?: string; compact?: boolean }) {
+export default function ThemeToggle({ className = "", compact = false }: Readonly<{ className?: string; compact?: boolean }>) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -19,9 +19,11 @@ export default function ThemeToggle({ className = "", compact = false }: { class
     localStorage.setItem("icc_theme", next ? "dark" : "light");
   }
 
+  const label = dark ? "Modo claro" : "Modo oscuro";
+  const icon = dark ? "☀️" : "🌙";
   return (
-    <button type="button" onClick={toggle} className={`btn-ghost ${className}`} aria-label="Cambiar tema" title={dark ? "Modo claro" : "Modo oscuro"}>
-      {compact ? (dark ? "☀️" : "🌙") : (dark ? "☀️ Modo claro" : "🌙 Modo oscuro")}
+    <button type="button" onClick={toggle} className={`btn-ghost ${className}`} aria-label="Cambiar tema" title={label}>
+      {compact ? icon : `${icon} ${label}`}
     </button>
   );
 }

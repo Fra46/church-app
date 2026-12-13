@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 async function saveServiceType(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "").trim();
-  const name = String(formData.get("name") || "").trim();
-  const defaultDayOfWeekRaw = String(formData.get("defaultDayOfWeek") || "").trim();
-  const defaultTime = String(formData.get("defaultTime") || "").trim() || null;
-  const active = String(formData.get("active") || "on") === "on";
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const defaultDayOfWeekRaw = String(formData.get("defaultDayOfWeek") ?? "").trim();
+  const defaultTime = String(formData.get("defaultTime") ?? "").trim() || null;
+  const active = String(formData.get("active") ?? "on") === "on";
   if (!name || name.length < 2 || name.length > 60) { redirect("/settings?error=Nombre+inválido"); return; }
   if (defaultTime && !/^\d{2}:\d{2}$/.test(defaultTime)) { redirect("/settings?error=Hora+inválida"); return; }
   const defaultDayOfWeek = defaultDayOfWeekRaw === "" ? null : Number(defaultDayOfWeekRaw);
@@ -27,7 +27,7 @@ async function saveServiceType(formData: FormData) {
 async function deleteServiceType(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
+  const id = String(formData.get("id") ?? "");
   if (!id) return;
   const count = await prisma.service.count({ where: { serviceTypeId: id } });
   if (count > 0) { redirect(`/settings?error=${encodeURIComponent("No se puede eliminar el tipo: tiene servicios asociados.")}`); }
@@ -38,8 +38,8 @@ async function deleteServiceType(formData: FormData) {
 async function toggleServiceType(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
-  const active = String(formData.get("active") || "") === "true";
+  const id = String(formData.get("id") ?? "");
+  const active = String(formData.get("active") ?? "") === "true";
   if (!id) return;
   await prisma.serviceType.update({ where: { id }, data: { active: !active } });
   revalidatePath("/settings"); revalidatePath("/planner");
@@ -48,11 +48,11 @@ async function toggleServiceType(formData: FormData) {
 async function saveReminderRule(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "").trim();
-  const name = String(formData.get("name") || "").trim();
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
   const offsetHours = Number(formData.get("offsetHours") || 24);
-  const template = String(formData.get("template") || "").trim();
-  const active = String(formData.get("active") || "on") === "on";
+  const template = String(formData.get("template") ?? "").trim();
+  const active = String(formData.get("active") ?? "on") === "on";
   if (!name || name.length < 2 || name.length > 80) { redirect("/settings?error=Nombre+inválido"); return; }
   if (!template || template.length < 10 || template.length > 1000) { redirect("/settings?error=Plantilla+inválida"); return; }
   if (!Number.isFinite(offsetHours) || offsetHours < 1 || offsetHours > 720) { redirect("/settings?error=Anticipación+inválida"); return; }
@@ -65,7 +65,7 @@ async function saveReminderRule(formData: FormData) {
 async function deleteReminderRule(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
+  const id = String(formData.get("id") ?? "");
   if (!id) return;
   const count = await prisma.messageJob.count({ where: { reminderRuleId: id } });
   if (count > 0) { redirect(`/settings?error=${encodeURIComponent("No se puede eliminar la regla: tiene recordatorios asociados. Desactívala.")}`); }
@@ -76,8 +76,8 @@ async function deleteReminderRule(formData: FormData) {
 async function toggleReminderRule(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
-  const active = String(formData.get("active") || "") === "true";
+  const id = String(formData.get("id") ?? "");
+  const active = String(formData.get("active") ?? "") === "true";
   if (!id) return;
   await prisma.reminderRule.update({ where: { id }, data: { active: !active } });
   revalidatePath("/settings"); revalidatePath("/reminders");
@@ -86,10 +86,10 @@ async function toggleReminderRule(formData: FormData) {
 async function createAdminUser(formData: FormData) {
   "use server";
   const current = await requireSuperAdmin();
-  const name = String(formData.get("name") || "").trim();
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const password = String(formData.get("password") || "");
-  const role = String(formData.get("role") || "ADMIN") === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN";
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const role = String(formData.get("role") ?? "ADMIN") === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN";
   if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido"); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido"); return; }
   if (password.length < 8) { redirect("/settings?error=La+contraseña+debe+tener+al+menos+8+caracteres"); return; }
@@ -105,9 +105,9 @@ async function createAdminUser(formData: FormData) {
 async function changePassword(formData: FormData) {
   "use server";
   const current = await requireAdmin();
-  const currentPassword = String(formData.get("currentPassword") || "");
-  const newPassword = String(formData.get("newPassword") || "");
-  const confirm = String(formData.get("confirmPassword") || "");
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirm = String(formData.get("confirmPassword") ?? "");
   if (newPassword.length < 8) { redirect("/settings?pwdError=La+nueva+contraseña+debe+tener+al+menos+8+caracteres#seguridad"); return; }
   if (newPassword !== confirm) { redirect("/settings?pwdError=Las+contraseñas+nuevas+no+coinciden#seguridad"); return; }
   const user = await prisma.user.findUnique({ where: { id: current.id } });
@@ -127,8 +127,8 @@ async function resetUserPassword(formData: FormData) {
     redirect("/settings?pwdError=No+tienes+permiso+para+restablecer+contraseñas#seguridad");
     return;
   }
-  const id = String(formData.get("id") || "");
-  const newPassword = String(formData.get("newPassword") || "");
+  const id = String(formData.get("id") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
   if (!id) return;
   if (newPassword.length < 8) { redirect("/settings?pwdError=La+contraseña+debe+tener+al+menos+8+caracteres#seguridad"); return; }
   const passwordHash = await bcrypt.hash(newPassword, 10);
@@ -140,10 +140,10 @@ async function resetUserPassword(formData: FormData) {
 async function updateAdminUser(formData: FormData) {
   "use server";
   const current = await requireSuperAdmin();
-  const id = String(formData.get("id") || "").trim();
-  const name = String(formData.get("name") || "").trim();
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const role = String(formData.get("role") || "ADMIN");
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const role = String(formData.get("role") ?? "ADMIN");
   if (!id) return;
   if (!name || name.length < 2) { redirect("/settings?error=Nombre+inválido#seguridad"); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { redirect("/settings?error=Correo+inválido#seguridad"); return; }
@@ -165,7 +165,7 @@ async function updateAdminUser(formData: FormData) {
 async function deleteAdminUser(formData: FormData) {
   "use server";
   const current = await requireSuperAdmin();
-  const id = String(formData.get("id") || "").trim();
+  const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   if (id === current.id) { redirect("/settings?error=No+puedes+eliminar+tu+propia+cuenta#seguridad"); return; }
   const target = await prisma.user.findUnique({ where: { id } });
@@ -392,3 +392,4 @@ export default async function SettingsPage({ searchParams }: { searchParams: { e
     </div>
   );
 }
+

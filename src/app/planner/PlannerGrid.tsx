@@ -28,10 +28,48 @@ function isCenaSlug(slug: string) {
   return slug === "cena-del-senor" || slug.startsWith("cena-del-senor");
 }
 
-export default function PlannerGrid({ services, roles, members }: Props) {
+async function saveAssignment(serviceId: string, roleId: string, memberId: string) {
+  const res = await fetch("/api/assignments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ serviceId, roleId, memberId }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error(data.error || "Error al guardar");
+  return data;
+}
+
+function pickCenaRole(cenaRoles: Role[], keyword: "hombre" | "mujer", fallback: Role | null) {
+  const bySlug = cenaRoles.find((r) => r.slug === `cena-del-senor-${keyword}`);
+  if (bySlug) return bySlug;
+  const byName = cenaRoles.find((r) => r.name.toLowerCase().includes(keyword));
+  return byName || fallback;
+}
+
+function buildCoupleOptions(members: Member[]) {
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const opts: Array<{ value: string; label: string }> = [];
+  const seen = new Set<string>();
+  for (const m of members) {
+    if (!m.spouseId) continue;
+    const spouse = byId.get(m.spouseId);
+    if (!spouse) continue;
+    const male = m.gender === "MALE" ? m : spouse.gender === "MALE" ? spouse : null;
+    const female = m.gender === "FEMALE" ? m : spouse.gender === "FEMALE" ? spouse : null;
+    if (!male || !female) continue;
+    const pairKey = `${male.id}|${female.id}`;
+    if (seen.has(pairKey)) continue;
+    seen.add(pairKey);
+    opts.push({ value: pairKey, label: `${male.name}, ${female.name}` });
+  }
+  opts.sort((a, b) => a.label.localeCompare(b.label, "es"));
+  return opts;
+}
+
+export default function PlannerGrid({ services, roles, members }: Readonly<Props>) {
   const cenaRoles = roles.filter((r) => isCenaSlug(r.slug));
-  const cenaHombre = cenaRoles.find((r) => r.slug === "cena-del-senor-hombre" || r.name.toLowerCase().includes("hombre")) || cenaRoles[0] || null;
-  const cenaMujer = cenaRoles.find((r) => r.slug === "cena-del-senor-mujer" || r.name.toLowerCase().includes("mujer")) || cenaRoles[1] || null;
+  const cenaHombre = pickCenaRole(cenaRoles, "hombre", cenaRoles[0] || null);
+  const cenaMujer = pickCenaRole(cenaRoles, "mujer", cenaRoles[1] || null);
   const nonCenaRoles = roles.filter((r) => !isCenaSlug(r.slug));
   const displayRoles = [...nonCenaRoles, ...(cenaRoles.length > 0 ? [{ id: "__cena__", name: "Cena del Señor", slug: "cena-del-senor" }] : [])];
 
@@ -49,28 +87,9 @@ export default function PlannerGrid({ services, roles, members }: Props) {
   const [conflicts, setConflicts] = useState<Record<string, string[]>>({});
   const [rowMsg, setRowMsg] = useState<Record<string, string>>({});
 
-  function key(serviceId: string, roleId: string) { return `${serviceId}__${roleId}`; }
-  function memberName(id: string) { return members.find((m) => m.id === id)?.name || ""; }
-
-  const coupleOptions = useMemo(() => {
-    const byId = new Map(members.map((m) => [m.id, m]));
-    const opts: Array<{ value: string; label: string }> = [];
-    const seen = new Set<string>();
-    for (const m of members) {
-      if (!m.spouseId) continue;
-      const spouse = byId.get(m.spouseId);
-      if (!spouse) continue;
-      const male = m.gender === "MALE" ? m : spouse.gender === "MALE" ? spouse : null;
-      const female = m.gender === "FEMALE" ? m : spouse.gender === "FEMALE" ? spouse : null;
-      if (!male || !female) continue;
-      const pairKey = `${male.id}|${female.id}`;
-      if (seen.has(pairKey)) continue;
-      seen.add(pairKey);
-      opts.push({ value: pairKey, label: `${male.name}, ${female.name}` });
-    }
-    opts.sort((a, b) => a.label.localeCompare(b.label, "es"));
-    return opts;
-  }, [members]);
+  const key = (serviceId: string, roleId: string) => `${serviceId}__${roleId}`;
+  const memberName = (id: string) => members.find((m) => m.id === id)?.name || "";
+  const coupleOptions = useMemo(() => buildCoupleOptions(members), [members]);
 
   function computeConflicts(serviceId: string, next: Record<string, string>) {
     const seen = new Map<string, string[]>();
@@ -91,15 +110,16 @@ export default function PlannerGrid({ services, roles, members }: Props) {
     return msgs;
   }
 
-  async function saveOne(serviceId: string, roleId: string, memberId: string) {
-    const res = await fetch("/api/assignments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ serviceId, roleId, memberId }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "Error al guardar");
-    return data;
+  function setSavedState(k: string, serviceId: string, nextRow: Record<string, string>) {
+    setCellState((p) => ({ ...p, [k]: "saved" }));
+    setConflicts((p) => ({ ...p, [serviceId]: computeConflicts(serviceId, nextRow) }));
+    setValues((prev) => ({ ...prev, [serviceId]: { ...(prev[serviceId] || {}), ...nextRow } }));
+    setTimeout(() => setCellState((p) => (p[k] === "saved" ? { ...p, [k]: "idle" } : p)), 1200);
+  }
+
+  function setErrorState(k: string, serviceId: string, error: unknown) {
+    setCellState((p) => ({ ...p, [k]: "error" }));
+    setRowMsg((p) => ({ ...p, [serviceId]: error instanceof Error ? error.message : "Error al guardar" }));
   }
 
   async function saveCell(serviceId: string, roleId: string, memberId: string) {
@@ -107,18 +127,11 @@ export default function PlannerGrid({ services, roles, members }: Props) {
     setCellState((p) => ({ ...p, [k]: "saving" }));
     setRowMsg((p) => ({ ...p, [serviceId]: "" }));
     try {
-      await saveOne(serviceId, roleId, memberId);
-      setCellState((p) => ({ ...p, [k]: "saved" }));
-      setValues((prev) => {
-        const nextRow = { ...(prev[serviceId] || {}), [roleId]: memberId };
-        const local = computeConflicts(serviceId, nextRow);
-        setConflicts((p) => ({ ...p, [serviceId]: local }));
-        return { ...prev, [serviceId]: nextRow };
-      });
-      setTimeout(() => setCellState((p) => (p[k] === "saved" ? { ...p, [k]: "idle" } : p)), 1200);
+      await saveAssignment(serviceId, roleId, memberId);
+      const nextRow = { ...(values[serviceId] || {}), [roleId]: memberId };
+      setSavedState(k, serviceId, nextRow);
     } catch (e) {
-      setCellState((p) => ({ ...p, [k]: "error" }));
-      setRowMsg((p) => ({ ...p, [serviceId]: e instanceof Error ? e.message : "Error al guardar" }));
+      setErrorState(k, serviceId, e);
     }
   }
 
@@ -131,31 +144,20 @@ export default function PlannerGrid({ services, roles, members }: Props) {
       let hombreId = "";
       let mujerId = "";
       if (coupleKey) [hombreId, mujerId] = coupleKey.split("|");
-      await saveOne(serviceId, cenaHombre.id, hombreId);
-      await saveOne(serviceId, cenaMujer.id, mujerId);
-      setCellState((p) => ({ ...p, [k]: "saved" }));
-      setValues((prev) => {
-        const nextRow = { ...(prev[serviceId] || {}), [cenaHombre.id]: hombreId, [cenaMujer.id]: mujerId };
-        const local = computeConflicts(serviceId, nextRow);
-        setConflicts((p) => ({ ...p, [serviceId]: local }));
-        return { ...prev, [serviceId]: nextRow };
-      });
-      setTimeout(() => setCellState((p) => (p[k] === "saved" ? { ...p, [k]: "idle" } : p)), 1200);
+      await saveAssignment(serviceId, cenaHombre.id, hombreId);
+      await saveAssignment(serviceId, cenaMujer.id, mujerId);
+      const nextRow = { ...(values[serviceId] || {}), [cenaHombre.id]: hombreId, [cenaMujer.id]: mujerId };
+      setSavedState(k, serviceId, nextRow);
     } catch (e) {
-      setCellState((p) => ({ ...p, [k]: "error" }));
-      setRowMsg((p) => ({ ...p, [serviceId]: e instanceof Error ? e.message : "Error al guardar" }));
-      // keep UI in sync by not changing values
+      setErrorState(k, serviceId, e);
     }
   }
 
   function onChange(serviceId: string, roleId: string, memberId: string) {
-    setValues((prev) => {
-      const nextRow = { ...(prev[serviceId] || {}), [roleId]: memberId };
-      const local = computeConflicts(serviceId, nextRow);
-      setConflicts((p) => ({ ...p, [serviceId]: local }));
-      return { ...prev, [serviceId]: nextRow };
-    });
-    saveCell(serviceId, roleId, memberId).catch(() => undefined);
+    const nextRow = { ...(values[serviceId] || {}), [roleId]: memberId };
+    setValues((prev) => ({ ...prev, [serviceId]: nextRow }));
+    setConflicts((p) => ({ ...p, [serviceId]: computeConflicts(serviceId, nextRow) }));
+    void saveCell(serviceId, roleId, memberId);
   }
 
   function cenaValue(serviceId: string) {
@@ -170,8 +172,15 @@ export default function PlannerGrid({ services, roles, members }: Props) {
     if (!cenaHombre || !cenaMujer) return "";
     const h = values[serviceId]?.[cenaHombre.id] || "";
     const m = values[serviceId]?.[cenaMujer.id] || "";
-    const names = [memberName(h), memberName(m)].filter(Boolean);
-    return names.join(", ");
+    return [memberName(h), memberName(m)].filter(Boolean).join(", ");
+  }
+
+  function getCellInfo(service: ServiceRow, role: Role) {
+    const isCena = isCenaSlug(role.slug);
+    const applies = isCena ? (cenaHombre ? service.applies[cenaHombre.id] : false) : service.applies[role.id];
+    const value = isCena ? cenaValue(service.id) : (values[service.id]?.[role.id] || "");
+    const state = cellState[key(service.id, isCena ? "__cena__" : role.id)] || "idle";
+    return { isCena, applies, value, state };
   }
 
   return (
@@ -204,7 +213,7 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                       {s.notes && <div className="mt-0.5 text-xs text-[var(--muted)]">{s.notes}</div>}
                       {rowConflicts.length > 0 && (
                         <div className="mt-2 space-y-1">
-                          {rowConflicts.map((c, i) => <div key={i} className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800">⚠ {c}</div>)}
+                          {rowConflicts.map((c) => <div key={`${s.id}-${c}`} className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800">⚠ {c}</div>)}
                         </div>
                       )}
                       {rowMsg[s.id] && <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[10px] text-red-700">{rowMsg[s.id]}</div>}
@@ -212,33 +221,30 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                   </div>
                 </td>
                 {displayRoles.map((r) => {
-                  const isCena = isCenaSlug(r.slug);
-                  const applies = isCena ? (cenaHombre ? s.applies[cenaHombre.id] : false) : s.applies[r.id];
-                  const val = isCena ? cenaValue(s.id) : (values[s.id]?.[r.id] || "");
-                  const st = cellState[key(s.id, isCena ? "__cena__" : r.id)] || "idle";
+                  const { isCena, applies, value, state } = getCellInfo(s, r);
                   const currentLabel = isCena ? cenaLabel(s.id) : "";
-                  const currentInOptions = !isCena || !val || coupleOptions.some((o) => o.value === val);
+                  const currentInOptions = !isCena || !value || coupleOptions.some((o) => o.value === value);
                   return (
                     <td key={r.id} className="px-2 py-3">
                       {applies ? (
                         <div>
                           {isCena ? (
                             <select
-                              value={val}
-                              onChange={(e) => { saveCena(s.id, e.target.value).catch(() => undefined); }}
-                              className={`input !py-2 ${val ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${st === "error" ? "border-red-300" : ""}`}
+                              value={value}
+                              onChange={(e) => void saveCena(s.id, e.target.value)}
+                              className={`input !py-2 ${value ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${state === "error" ? "border-red-300" : ""}`}
                             >
                               <option value="">— Sin asignar —</option>
-                              {!currentInOptions && val && <option value={val}>{currentLabel || "Pareja asignada"}</option>}
+                              {!currentInOptions && value && <option value={value}>{currentLabel || "Pareja asignada"}</option>}
                               {coupleOptions.map((o) => (
                                 <option key={o.value} value={o.value}>{o.label}</option>
                               ))}
                             </select>
                           ) : (
                             <select
-                              value={val}
+                              value={value}
                               onChange={(e) => onChange(s.id, r.id, e.target.value)}
-                              className={`input !py-2 ${val ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${st === "error" ? "border-red-300" : ""}`}
+                              className={`input !py-2 ${value ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${state === "error" ? "border-red-300" : ""}`}
                             >
                               <option value="">— Sin asignar —</option>
                               {members.map((m) => (
@@ -247,9 +253,9 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                             </select>
                           )}
                           <div className="mt-1 h-4 text-[10px]">
-                            {st === "saving" && <span className="text-[var(--muted)]">Guardando...</span>}
-                            {st === "saved" && <span className="text-emerald-700">Guardado</span>}
-                            {st === "error" && <span className="text-red-600">Error</span>}
+                            {state === "saving" && <span className="text-[var(--muted)]">Guardando...</span>}
+                            {state === "saved" && <span className="text-emerald-700">Guardado</span>}
+                            {state === "error" && <span className="text-red-600">Error</span>}
                           </div>
                         </div>
                       ) : (
@@ -258,7 +264,6 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                     </td>
                   );
                 })}
-                {/* Estado column removed per UX request; conflicts/errors shown under service */}
               </tr>
             );
           })}

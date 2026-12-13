@@ -6,11 +6,11 @@ export default function AutoFilterForm({
   action,
   className,
   children,
-}: {
+}: Readonly<{
   action: string;
   className?: string;
   children: React.ReactNode;
-}) {
+}>) {
   const formRef = useRef<HTMLFormElement>(null);
 
   return (

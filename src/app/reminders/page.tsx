@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -49,7 +49,7 @@ async function generateJobs(formData: FormData) {
 async function sendPending(formData: FormData) {
   "use server";
   await requireAdmin();
-  const mode = String(formData.get("mode") || "due");
+  const mode = String(formData.get("mode") ?? "due");
   const now = new Date();
   const where = mode === "all" ? { status: "PENDING" as const } : { status: "PENDING" as const, scheduledFor: { lte: now } };
   const pending = await prisma.messageJob.findMany({

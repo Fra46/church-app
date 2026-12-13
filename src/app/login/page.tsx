@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 
 async function loginAction(formData: FormData) {
   "use server";
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const password = String(formData.get("password") || "");
-  const next = String(formData.get("next") || "/");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const next = String(formData.get("next") ?? "/");
   const ip = getRequestIp();
   const limit = checkLoginRateLimit(`${ip}:${email}`);
   if (!limit.ok) {
@@ -113,3 +113,4 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
     </div>
   );
 }
+

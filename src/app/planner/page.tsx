@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { roleAppliesToService } from "@/lib/schedule/rules";
@@ -54,10 +54,10 @@ async function generateMonthServices(formData: FormData) {
 async function createSpecialService(formData: FormData) {
   "use server";
   await requireAdmin();
-  const serviceTypeId = String(formData.get("serviceTypeId") || "");
-  const date = String(formData.get("date") || "");
-  const time = String(formData.get("time") || "19:00");
-  const notes = String(formData.get("notes") || "").trim() || null;
+  const serviceTypeId = String(formData.get("serviceTypeId") ?? "");
+  const date = String(formData.get("date") ?? "");
+  const time = String(formData.get("time") ?? "19:00");
+  const notes = String(formData.get("notes") ?? "").trim() || null;
   if (!serviceTypeId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return;
   if (notes && notes.length > 120) return;
   await prisma.service.create({ data: { serviceTypeId, startsAt: bogotaLocalToUtc(date, time), notes } });
@@ -69,11 +69,11 @@ async function createSpecialService(formData: FormData) {
 async function updateService(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
-  const serviceTypeId = String(formData.get("serviceTypeId") || "");
-  const date = String(formData.get("date") || "");
-  const time = String(formData.get("time") || "");
-  const notes = String(formData.get("notes") || "").trim() || null;
+  const id = String(formData.get("id") ?? "");
+  const serviceTypeId = String(formData.get("serviceTypeId") ?? "");
+  const date = String(formData.get("date") ?? "");
+  const time = String(formData.get("time") ?? "");
+  const notes = String(formData.get("notes") ?? "").trim() || null;
   if (!id || !serviceTypeId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return;
   if (notes && notes.length > 120) return;
   await prisma.service.update({ where: { id }, data: { serviceTypeId, startsAt: bogotaLocalToUtc(date, time), notes } });
@@ -84,7 +84,7 @@ async function updateService(formData: FormData) {
 async function deleteService(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
+  const id = String(formData.get("id") ?? "");
   const month = Number(formData.get("month") || 0);
   const year = Number(formData.get("year") || 0);
   if (!id) return;

@@ -17,8 +17,8 @@ function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g,
 async function saveRole(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "").trim();
-  const name = String(formData.get("name") || "").trim();
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
   if (!name || name.length < 2 || name.length > 60) { redirect(`/roles?error=Nombre+inválido${id ? `&edit=${id}` : ""}`); return; }
   if (id) {
     await prisma.role.update({ where: { id }, data: { name } });
@@ -36,7 +36,7 @@ async function saveRole(formData: FormData) {
 async function toggleRole(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || ""); const active = String(formData.get("active") || "") === "true";
+  const id = String(formData.get("id") ?? ""); const active = String(formData.get("active") ?? "") === "true";
   if (!id) return;
   await prisma.role.update({ where: { id }, data: { active: !active } });
   revalidatePath("/roles"); revalidatePath("/planner");
@@ -46,7 +46,7 @@ async function toggleRole(formData: FormData) {
 async function moveRole(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || ""); const dir = String(formData.get("dir") || "");
+  const id = String(formData.get("id") ?? ""); const dir = String(formData.get("dir") ?? "");
   const roles = await prisma.role.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
   const idx = roles.findIndex((r) => r.id === id);
   if (idx < 0) return;
@@ -63,7 +63,7 @@ async function moveRole(formData: FormData) {
 async function deleteRole(formData: FormData) {
   "use server";
   await requireAdmin();
-  const id = String(formData.get("id") || "");
+  const id = String(formData.get("id") ?? "");
   if (!id) return;
   const count = await prisma.assignment.count({ where: { roleId: id } });
   if (count > 0) { redirect(`/roles?error=${encodeURIComponent("No se puede eliminar: el rol tiene asignaciones. Desactívalo o reasigna primero.")}`); return; }
@@ -218,3 +218,4 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
     </div>
   );
 }
+

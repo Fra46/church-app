@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/client";
+﻿import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -41,9 +41,9 @@ async function clearBroadcastLogs() {
 async function sendGroupMessage(formData: FormData) {
   "use server";
   await requireAdmin();
-  const group = String(formData.get("group") || "") as GroupKey;
-  const template = String(formData.get("template") || "").trim();
-  const serviceId = String(formData.get("serviceId") || "").trim();
+  const group = String(formData.get("group") ?? "") as GroupKey;
+  const template = String(formData.get("template") ?? "").trim();
+  const serviceId = String(formData.get("serviceId") ?? "").trim();
   if (!template) { redirect(`/messages?error=${encodeURIComponent("La plantilla no puede estar vacía.")}`); return; }
   if (!["newcomers", "single_women", "single_men", "servers", "all"].includes(group)) { redirect(`/messages?error=${encodeURIComponent("Grupo inválido.")}`); return; }
 
@@ -232,3 +232,4 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
     </div>
   );
 }
+

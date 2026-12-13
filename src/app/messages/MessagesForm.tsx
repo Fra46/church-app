@@ -12,14 +12,14 @@ export default function MessagesForm({
   selectedGroup,
   selectedServiceId,
   recipientsCount,
-}: {
+}: Readonly<{
   action: (formData: FormData) => void | Promise<void>;
   groups: GroupOpt[];
   services: ServiceOpt[];
   selectedGroup: string;
   selectedServiceId: string;
   recipientsCount: number;
-}) {
+}>) {
   const [group, setGroup] = useState(selectedGroup);
   const [serviceId, setServiceId] = useState(selectedServiceId);
   const [template, setTemplate] = useState("");
@@ -30,7 +30,8 @@ export default function MessagesForm({
     const name = service?.name || "nuestro culto";
     const fecha = service?.fecha || "";
     const hora = service?.hora || "";
-    const when = fecha ? ` (${fecha}${hora ? ` a las ${hora}` : ""})` : "";
+    const timePart = hora ? ` a las ${hora}` : "";
+    const when = fecha ? ` (${fecha}${timePart})` : "";
     setTemplate(`Hola {nombre}, te saludamos de la Iglesia Cristiana Cuadrangular Vino Nuevo Jireh. Te recordamos que mañana tenemos *${name}*${when}. ¡Nos alegrará verte!`);
   }, [service]);
 
