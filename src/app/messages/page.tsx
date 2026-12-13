@@ -30,6 +30,14 @@ async function getRecipients(group: GroupKey) {
   return prisma.member.findMany({ where: base, orderBy: { name: "asc" } });
 }
 
+async function clearBroadcastLogs() {
+  "use server";
+  await requireAdmin();
+  await prisma.broadcastMessage.deleteMany({});
+  revalidatePath("/messages");
+  redirect(`/messages?ok=${encodeURIComponent("Historial de mensajes limpiado correctamente.")}`);
+}
+
 async function sendGroupMessage(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -188,6 +196,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
       </div>
 
       <div className="table-wrap">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-4">
+          <div>
+            <h2 className="text-base font-bold text-[var(--ink)]">Historial de envíos</h2>
+            <p className="text-sm text-[var(--muted)]">Registro de mensajes enviados por grupo.</p>
+          </div>
+          <form action={clearBroadcastLogs}>
+            <button type="submit" className="btn-danger !px-3 !py-2 !text-xs">Limpiar log</button>
+          </form>
+        </div>
         <table className="min-w-full text-sm">
           <thead className="bg-[#fafafa] text-left text-[var(--muted)]">
             <tr>
