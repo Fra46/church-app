@@ -12,8 +12,8 @@ type GroupKey = "newcomers" | "single_women" | "single_men" | "servers" | "all";
 function groupLabel(key: string) {
   switch (key) {
     case "newcomers": return "Personas nuevas";
-    case "single_women": return "Mujeres solas";
-    case "single_men": return "Hombres solos";
+    case "single_women": return "Mujeres (todas)";
+    case "single_men": return "Hombres (todos)";
     case "servers": return "Servidores";
     case "all": return "Todas las personas";
     default: return key;
@@ -23,8 +23,8 @@ function groupLabel(key: string) {
 async function getRecipients(group: GroupKey) {
   const base = { active: true as const };
   if (group === "newcomers") return prisma.member.findMany({ where: { ...base, category: "NEWCOMER" }, orderBy: { name: "asc" } });
-  if (group === "single_women") return prisma.member.findMany({ where: { ...base, gender: "FEMALE", spouseId: null }, orderBy: { name: "asc" } });
-  if (group === "single_men") return prisma.member.findMany({ where: { ...base, gender: "MALE", spouseId: null }, orderBy: { name: "asc" } });
+  if (group === "single_women") return prisma.member.findMany({ where: { ...base, gender: "FEMALE" }, orderBy: { name: "asc" } });
+  if (group === "single_men") return prisma.member.findMany({ where: { ...base, gender: "MALE" }, orderBy: { name: "asc" } });
   if (group === "servers") return prisma.member.findMany({ where: { ...base, category: "SERVER" }, orderBy: { name: "asc" } });
   return prisma.member.findMany({ where: base, orderBy: { name: "asc" } });
 }
@@ -101,8 +101,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
     prisma.broadcastMessage.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
     Promise.all([
       prisma.member.count({ where: { active: true, category: "NEWCOMER" } }),
-      prisma.member.count({ where: { active: true, gender: "FEMALE", spouseId: null } }),
-      prisma.member.count({ where: { active: true, gender: "MALE", spouseId: null } }),
+      prisma.member.count({ where: { active: true, gender: "FEMALE" } }),
+      prisma.member.count({ where: { active: true, gender: "MALE" } }),
       prisma.member.count({ where: { active: true, category: "SERVER" } }),
       prisma.member.count({ where: { active: true } }),
     ]).then(([newcomers, singleWomen, singleMen, servers, all]) => ({ newcomers, singleWomen, singleMen, servers, all })),
@@ -132,8 +132,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { key: "newcomers", label: "Personas nuevas", value: counts.newcomers },
-          { key: "single_women", label: "Mujeres solas", value: counts.singleWomen },
-          { key: "single_men", label: "Hombres solos", value: counts.singleMen },
+          { key: "single_women", label: "Mujeres (todas)", value: counts.singleWomen },
+          { key: "single_men", label: "Hombres (todos)", value: counts.singleMen },
           { key: "servers", label: "Servidores", value: counts.servers },
           { key: "all", label: "Todos", value: counts.all },
         ].map((c) => (
@@ -155,8 +155,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
               <span className="label">Grupo destinatario</span>
               <select name="group" defaultValue={selectedGroup} className="input">
                 <option value="newcomers">Personas nuevas ({counts.newcomers})</option>
-                <option value="single_women">Mujeres solas ({counts.singleWomen})</option>
-                <option value="single_men">Hombres solos ({counts.singleMen})</option>
+                <option value="single_women">Mujeres (todas) ({counts.singleWomen})</option>
+                <option value="single_men">Hombres (todos) ({counts.singleMen})</option>
                 <option value="servers">Servidores ({counts.servers})</option>
                 <option value="all">Todas las personas ({counts.all})</option>
               </select>

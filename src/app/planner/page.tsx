@@ -8,7 +8,7 @@ import { ServicesModal } from "./PlannerSections";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { month?: string; year?: string; editService?: string; ok?: string; error?: string };
+type SearchParams = { month?: string; year?: string; editService?: string; ok?: string; error?: string; openServices?: string };
 
 function getMonthRange(year: number, month1to12: number) {
   const start = new Date(Date.UTC(year, month1to12 - 1, 1, 0, 0, 0));
@@ -90,8 +90,8 @@ async function deleteService(formData: FormData) {
   if (!id) return;
   await prisma.service.delete({ where: { id } });
   revalidatePath("/planner");
-  if (month && year) redirect(`/planner?month=${month}&year=${year}&ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
-  redirect(`/planner?ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
+  if (month && year) redirect(`/planner?month=${month}&year=${year}&openServices=1&ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
+  redirect(`/planner?openServices=1&ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
 }
 
 function weekIndexInMonth(date: Date, timeZone: string) {
@@ -384,7 +384,9 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
             <h2 className="text-lg font-bold text-[var(--ink)]">Matriz de asignación</h2>
             <p className="text-sm text-[var(--muted)]">Selecciona un servidor en cada celda. Se guarda automáticamente.</p>
           </div>
-          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`} defaultOpen={!!editingService} buttonDataTour="services-month">
+          <ServicesModal buttonLabel={`Servicios del mes (${services.length})`} title={`Servicios del mes (${services.length})`} defaultOpen={!!editingService || searchParams.openServices === "1"} buttonDataTour="services-month">
+            {searchParams.ok && (searchParams.openServices === "1" || !!editingService) && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok === "1" ? "Cambios guardados correctamente." : searchParams.ok}</div>}
+            {searchParams.error && (searchParams.openServices === "1" || !!editingService) && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
             {editingService && (
               <div className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -444,7 +446,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
           key={`${year}-${month}-${services.length}-${services.reduce((n, s) => n + s.assignments.length, 0)}`}
           services={gridServices}
           roles={roles.map((r) => ({ id: r.id, name: r.name, slug: r.slug }))}
-          members={members.map((m) => ({ id: m.id, name: m.name }))}
+          members={members.map((m) => ({ id: m.id, name: m.name, gender: m.gender, spouseId: m.spouseId }))}
         />
       </div>
     </div>

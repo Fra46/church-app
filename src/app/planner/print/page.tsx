@@ -39,6 +39,9 @@ export default async function PlannerPrintPage({ searchParams }: { searchParams:
   const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
   const shareToken = shareRow?.value || null;
   const publicUrl = shareToken ? `${baseUrl}/public/schedule?month=${month}&year=${year}&token=${shareToken}` : null;
+  const cenaRoles = roles.filter((r) => r.slug === "cena-del-senor" || r.slug.startsWith("cena-del-senor"));
+  const nonCenaRoles = roles.filter((r) => !(r.slug === "cena-del-senor" || r.slug.startsWith("cena-del-senor")));
+  const displayRoles = [...nonCenaRoles, ...(cenaRoles.length > 0 ? [{ id: "__cena__", name: "Cena del Señor", slug: "cena-del-senor" }] : [])];
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -92,7 +95,7 @@ export default async function PlannerPrintPage({ searchParams }: { searchParams:
             <thead>
               <tr className="bg-[#7a3e2c] text-white">
                 <th className="border border-[#6a3526] px-3 py-3 text-left font-semibold">Día / Servicio</th>
-                {roles.map((r) => (
+                {displayRoles.map((r) => (
                   <th key={r.id} className="border border-[#6a3526] px-3 py-3 text-left font-semibold">{r.name}</th>
                 ))}
               </tr>
@@ -110,7 +113,17 @@ export default async function PlannerPrintPage({ searchParams }: { searchParams:
                       <div className="text-xs text-[var(--muted)]">{timeLabel}</div>
                       <div className="text-xs text-[var(--muted)]">{s.serviceType.name}</div>
                     </td>
-                    {roles.map((r) => {
+                    {displayRoles.map((r) => {
+                      const isCena = r.slug === "cena-del-senor" || r.slug.startsWith("cena-del-senor");
+                      if (isCena) {
+                        const applies = cenaRoles.some((cr) => roleAppliesToService({ roleSlug: cr.slug, serviceStartsAt: s.startsAt, timeZone: "America/Bogota" }));
+                        const names = cenaRoles.map((cr) => assignmentByRole.get(cr.id)?.member.name).filter(Boolean);
+                        return (
+                          <td key={r.id} className="border border-[var(--line)] px-3 py-3 align-top">
+                            {applies ? <span className={names.length ? "text-[var(--ink)]" : "text-[#c9b8aa]"}>{names.join(", ") || "—"}</span> : <span className="text-[#d6cdc6]">N/A</span>}
+                          </td>
+                        );
+                      }
                       const applies = roleAppliesToService({ roleSlug: r.slug, serviceStartsAt: s.startsAt, timeZone: "America/Bogota" });
                       const a = assignmentByRole.get(r.id);
                       return (
@@ -127,7 +140,7 @@ export default async function PlannerPrintPage({ searchParams }: { searchParams:
                 );
               })}
               {services.length === 0 && (
-                <tr><td colSpan={roles.length + 1} className="border border-[var(--line)] px-4 py-10 text-center text-[var(--muted)]">No hay servicios para este mes.</td></tr>
+                <tr><td colSpan={displayRoles.length + 1} className="border border-[var(--line)] px-4 py-10 text-center text-[var(--muted)]">No hay servicios para este mes.</td></tr>
               )}
             </tbody>
           </table>
