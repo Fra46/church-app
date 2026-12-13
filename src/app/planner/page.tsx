@@ -41,9 +41,12 @@ async function generateMonthServices(formData: FormData) {
   for (let d = new Date(start); d < end; d = new Date(d.getTime() + 86400000)) {
     const day = d.getUTCDay();
     const dateStr = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-    const cfg = day === 0 ? dom : day === 3 ? mie : null;
+    let cfg = null;
+    if (day === 0) cfg = dom;
+    else if (day === 3) cfg = mie;
     if (!cfg) continue;
-    const startsAt = bogotaLocalToUtc(dateStr, cfg.defaultTime || (day === 0 ? "08:30" : "19:00"));
+    const fallbackTime = day === 0 ? "08:30" : "19:00";
+    const startsAt = bogotaLocalToUtc(dateStr, cfg.defaultTime || fallbackTime);
     const exists = await prisma.service.findFirst({ where: { serviceTypeId: cfg.id, startsAt } });
     if (!exists) await prisma.service.create({ data: { serviceTypeId: cfg.id, startsAt, notes: `${day === 0 ? "Domingo" : "Miércoles"} ${d.getUTCDate()}` } });
   }

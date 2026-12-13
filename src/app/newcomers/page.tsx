@@ -2,7 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
-export default async function NewcomersPage({ searchParams }: { searchParams: { edit?: string; q?: string; status?: string; page?: string; error?: string; ok?: string } }) {
+export default async function NewcomersPage({ searchParams }: Readonly<{ searchParams: { edit?: string; q?: string; status?: string; page?: string; error?: string; ok?: string } }>) {
   return PeopleManager({
     category: "NEWCOMER",
     basePath: "/newcomers",

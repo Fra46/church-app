@@ -21,6 +21,23 @@ function groupLabel(key: string) {
   }
 }
 
+function genderLabel(gender: string | null) {
+  if (gender === "MALE") return " · Hombre";
+  if (gender === "FEMALE") return " · Mujer";
+  return "";
+}
+
+function personCategoryPill(category: string) {
+  if (category === "NEWCOMER") return { cls: "bg-amber-50 text-amber-800", label: "Nueva" };
+  return { cls: "bg-[var(--brand-soft)] text-[var(--brand)]", label: "Servidor" };
+}
+
+function statusPill(status: string) {
+  if (status === "SENT") return "bg-emerald-50 text-emerald-700";
+  if (status === "FAILED") return "bg-red-50 text-red-700";
+  return "bg-amber-50 text-amber-800";
+}
+
 async function getRecipients(group: GroupKey) {
   const base = { active: true as const };
   if (group === "newcomers") return prisma.member.findMany({ where: { ...base, category: "NEWCOMER" }, orderBy: { name: "asc" } });
@@ -95,7 +112,7 @@ async function sendGroupMessage(formData: FormData) {
   redirect(`/messages?ok=${encodeURIComponent(`Mensaje enviado a ${recipients.length} persona(s): ${sent} enviado(s), ${failed} fallido(s).`)}`);
 }
 
-export default async function MessagesPage({ searchParams }: { searchParams: { ok?: string; error?: string; group?: string; serviceId?: string } }) {
+export default async function MessagesPage({ searchParams }: Readonly<{ searchParams: { ok?: string; error?: string; group?: string; serviceId?: string } }>) {
   const selectedGroup = (searchParams.group || "newcomers") as GroupKey;
   const selectedServiceId = searchParams.serviceId || "";
 
@@ -185,9 +202,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
               <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3 py-2">
                 <div>
                   <p className="text-sm font-medium text-[var(--ink)]">{p.name}</p>
-                  <p className="text-xs text-[var(--muted)]">{p.phone}{p.gender === "MALE" ? " · Hombre" : p.gender === "FEMALE" ? " · Mujer" : ""}{p.spouseId ? " · Con pareja" : " · Sin pareja"}</p>
+                  <p className="text-xs text-[var(--muted)]">{p.phone}{genderLabel(p.gender)}{p.spouseId ? " · Con pareja" : " · Sin pareja"}</p>
                 </div>
-                <span className={`pill ${p.category === "NEWCOMER" ? "bg-amber-50 text-amber-800" : "bg-[var(--brand-soft)] text-[var(--brand)]"}`}>{p.category === "NEWCOMER" ? "Nueva" : "Servidor"}</span>
+                {(() => { const pill = personCategoryPill(p.category); return <span className={`pill ${pill.cls}`}>{pill.label}</span>; })()}
               </div>
             ))}
             {recipients.length === 0 && <p className="text-sm text-[var(--muted)]">No hay personas activas en este grupo.</p>}
@@ -221,7 +238,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
                 <td className="px-4 py-4 whitespace-nowrap text-[var(--muted)]">{new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" }).format(m.createdAt)}</td>
                 <td className="px-4 py-4 text-[var(--muted)]">{groupLabel(m.groupKey)}</td>
                 <td className="px-4 py-4"><div className="font-medium text-[var(--ink)]">{m.recipientName}</div><div className="text-xs text-[var(--muted)]">{m.recipientPhone}</div></td>
-                <td className="px-4 py-4"><span className={`pill ${m.status === "SENT" ? "bg-emerald-50 text-emerald-700" : m.status === "FAILED" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{m.status}</span>{m.error && <div className="mt-1 max-w-xs text-xs text-red-600">{m.error}</div>}</td>
+                <td className="px-4 py-4"><span className={`pill ${statusPill(m.status)}`}>{m.status}</span>{m.error && <div className="mt-1 max-w-xs text-xs text-red-600">{m.error}</div>}</td>
                 <td className="px-4 py-4 max-w-md text-xs leading-relaxed text-[var(--muted)]">{m.body}</td>
               </tr>
             ))}

@@ -83,6 +83,12 @@ async function clearJobs() {
   redirect(`/reminders?ok=${encodeURIComponent("Historial de recordatorios limpiado correctamente.")}`);
 }
 
+function statusPill(status: string) {
+  if (status === "SENT") return "bg-emerald-50 text-emerald-700";
+  if (status === "FAILED") return "bg-red-50 text-red-700";
+  return "bg-amber-50 text-amber-800";
+}
+
 export default async function RemindersPage({ searchParams }: Readonly<{ searchParams: { ok?: string; error?: string } }>) {
   const [rules, jobs, upcomingCount] = await Promise.all([
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }] }),
@@ -208,7 +214,7 @@ export default async function RemindersPage({ searchParams }: Readonly<{ searchP
                   <div className="text-xs text-[var(--muted)]">{j.assignment.service.serviceType.name}</div>
                 </td>
                 <td className="px-4 py-4">
-                  <span className={`pill ${j.status === "SENT" ? "bg-emerald-50 text-emerald-700" : j.status === "FAILED" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{j.status}</span>
+                  <span className={`pill ${statusPill(j.status)}`}>{j.status}</span>
                   {j.error && <div className="mt-1 max-w-xs text-xs text-red-600">{j.error}</div>}
                 </td>
                 <td className="px-4 py-4 max-w-md text-xs leading-relaxed text-[var(--muted)]">{j.messageBody}</td>

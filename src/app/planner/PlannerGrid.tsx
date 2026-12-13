@@ -46,9 +46,15 @@ function pickCenaRole(cenaRoles: Role[], keyword: "hombre" | "mujer", fallback: 
   return byName || fallback;
 }
 
+function pickByGender(m: Member, spouse: Member, gender: "MALE" | "FEMALE") {
+  if (m.gender === gender) return m;
+  if (spouse.gender === gender) return spouse;
+  return null;
+}
+
 function resolveCouple(m: Member, spouse: Member) {
-  const male = m.gender === "MALE" ? m : spouse.gender === "MALE" ? spouse : null;
-  const female = m.gender === "FEMALE" ? m : spouse.gender === "FEMALE" ? spouse : null;
+  const male = pickByGender(m, spouse, "MALE");
+  const female = pickByGender(m, spouse, "FEMALE");
   if (!male || !female) return null;
   return { value: `${male.id}|${female.id}`, label: `${male.name}, ${female.name}` };
 }
