@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Modal from "@/components/Modal";
 
-export default function CreateEntityButton({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
+export default function CreateEntityButton({ label, title, children }: Readonly<{ label: string; title: string; children: React.ReactNode }>) {
   const [open, setOpen] = useState(false);
   return (
     <>

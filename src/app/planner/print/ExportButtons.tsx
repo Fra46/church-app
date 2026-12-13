@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { toPng } from "html-to-image";
 
@@ -15,8 +15,8 @@ export default function ExportButtons({ targetId, fileName }: { targetId: string
 
   return (
     <div className="flex flex-wrap gap-2">
-      <button onClick={() => window.print()} className="btn-ghost">Imprimir / Guardar PDF</button>
-      <button onClick={downloadPng} className="btn-primary">Descargar PNG</button>
+      <button type="button" onClick={() => window.print()} className="btn-ghost">Imprimir / Guardar PDF</button>
+      <button type="button" onClick={downloadPng} className="btn-primary">Descargar PNG</button>
     </div>
   );
 }

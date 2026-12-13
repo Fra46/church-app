@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 export default function PrintButton() {
   return (
-    <button onClick={() => window.print()} className="btn-primary">
+    <button type="button" onClick={() => window.print()} className="btn-primary">
       Imprimir / Guardar PDF
     </button>
   );

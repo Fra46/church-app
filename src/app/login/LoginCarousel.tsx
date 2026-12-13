@@ -26,7 +26,7 @@ const defaultSlides: Slide[] = [
   { src: "/images/slide-20.jpeg", position: "center 25%" },
 ];
 
-export default function LoginCarousel({ slides }: { slides?: Array<string | Slide> }) {
+export default function LoginCarousel({ slides }: Readonly<{ slides?: Array<string | Slide> }>) {
   const normalized = (slides && slides.length > 0 ? slides : defaultSlides).map((s) =>
     typeof s === "string" ? { src: s, position: "center 25%" } : s
   );
@@ -52,9 +52,9 @@ export default function LoginCarousel({ slides }: { slides?: Array<string | Slid
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/10" />
       <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-wrap justify-center gap-2 px-4">
-        {list.map((_, idx) => (
+        {list.map((slide, idx) => (
           <button
-            key={idx}
+            key={slide.src}
             type="button"
             aria-label={`Imagen ${idx + 1}`}
             onClick={() => setI(idx)}

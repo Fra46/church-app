@@ -9,13 +9,13 @@ export function ServicesModal({
   children,
   defaultOpen = false,
   buttonDataTour,
-}: {
+}: Readonly<{
   buttonLabel: string;
   title: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
   buttonDataTour?: string;
-}) {
+}>) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <>
