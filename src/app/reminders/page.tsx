@@ -86,7 +86,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: { 
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }] }),
     prisma.messageJob.findMany({
       include: { assignment: { include: { member: true, role: true, service: { include: { serviceType: true } } } }, reminderRule: true },
-      orderBy: [{ scheduledFor: "desc" }],
+      orderBy: [{ status: "asc" }, { scheduledFor: "asc" }],
       take: 100,
     }),
     prisma.assignment.count({ where: { service: { startsAt: { gte: new Date() } } } }),

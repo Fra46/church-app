@@ -1,31 +1,36 @@
 ﻿# ICC Vino Nuevo Jireh — Sistema de Horarios y Recordatorios
 
-Aplicación web para la **Iglesia Cristiana Cuadrangular Vino Nuevo Jireh** que permite organizar el horario mensual de servicio (servidores/roles) y gestionar recordatorios por WhatsApp.
+Aplicación web para la **Iglesia Cristiana Cuadrangular Vino Nuevo Jireh** que permite organizar el horario mensual de servicio (servidores/roles), dar seguimiento a personas nuevas y gestionar mensajes por WhatsApp.
 
 > “Por tanto, id, y haced discípulos a todas las naciones.” — Mateo 28:19
 
 ## Funcionalidades
 
 - **Autenticación admin** con sesión segura (cookie HMAC) y control de acceso.
-- **Servidores**: nombre, WhatsApp (+57), género (opcional), notas, activar/desactivar, búsqueda normalizada.
+- **Servidores**: nombre, WhatsApp (+57), género, cónyuge enlazado (pareja), notas, activar/desactivar, búsqueda normalizada.
+- **Personas nuevas**: módulo separado para registrar visitantes/personas nuevas, con enlace de pareja y seguimiento.
 - **Roles/puestos configurables**: crear, editar, activar/desactivar, ordenar.
 - **Planificador mensual** tipo matriz (servicios x roles):
   - Generación de servicios del mes.
   - Asignación por celda con guardado automático.
   - Detección de choques (misma persona en varios roles el mismo servicio).
   - Copiar mes anterior.
-  - Asignación aleatoria de vacíos (respeta reglas y género para Cena del Señor).
+  - Asignación aleatoria de vacíos (respeta reglas; Cena del Señor por **pareja casada enlazada**).
   - Agregar/editar/eliminar servicios (incluye eventos especiales).
   - Exportar/imprimir y enlace público de solo lectura.
 - **Reglas de negocio**:
-  - “Cena del Señor” aplica solo el **primer domingo del mes**.
-  - Cena del Señor configurada como **2 puestos**: Hombre y Mujer.
-- **Recordatorios WhatsApp**:
+  - “Cena del Señor” aplica solo el **primer domingo del mes** y se asigna por **pareja casada enlazada** (se muestra como una sola columna en el planificador).
+  - “Ujieres”: 3 puestos (miércoles/domingo) y 4.º puesto solo domingo.
+- **Recordatorios WhatsApp (servicio)**:
   - Reglas configurables (anticipación + plantilla con variables).
   - Generación de mensajes pendientes (jobs) sin duplicados.
   - Envío por adaptador `dry-run` (prueba) o Meta WhatsApp Cloud API.
   - Historial/estado de envíos.
   - Cron: `GET /api/cron/reminders`.
+- **Mensajes por grupo**:
+  - Envío manual por grupo (Personas nuevas, Mujeres, Hombres, Servidores, Todos).
+  - Plantilla dinámica según el servicio/culto de referencia.
+  - Historial de envíos.
 - **Configuración**: tipos de servicio, reglas de recordatorio, usuarios admin, cambio de contraseña.
 - **Seguridad**: protección de mutaciones en servidor, restricción de super admin para gestión sensible, rate limit en login, auditoría de eventos (`/audit`, solo super admin).
 - **UI**: responsive, modo claro/oscuro, guía guiada, identidad visual de la iglesia.

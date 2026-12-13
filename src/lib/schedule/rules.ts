@@ -33,7 +33,9 @@ export function isFirstSundayOfMonth(date: Date, timeZone = "America/Bogota"): b
 
 /**
  * Determines whether a role applies to a given service.
- * Business rule: "Cena del Señor" only applies on the first Sunday of the month.
+ * Business rules:
+ * - "Cena del Señor" only applies on the first Sunday of the month.
+ * - "Ujier 4" applies only on Sunday services (domingos = 4 ujieres; miércoles = 3).
  * All other roles apply to all services by default.
  */
 export function roleAppliesToService(params: {
@@ -47,6 +49,9 @@ export function roleAppliesToService(params: {
   const dayOfWeek = params.serviceDayOfWeek ?? getDayOfWeekInTimeZone(params.serviceStartsAt, timeZone);
   if (isCenaDelSenorRole(params.roleSlug)) {
     return dayOfWeek === 0 && isFirstSundayOfMonth(params.serviceStartsAt, timeZone);
+  }
+  if (params.roleSlug === "ujier-4") {
+    return dayOfWeek === 0;
   }
   return true;
 }

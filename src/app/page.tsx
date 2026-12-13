@@ -31,7 +31,7 @@ export default async function HomePage() {
       where: { startsAt: { gte: new Date() } },
       include: { serviceType: true, _count: { select: { assignments: true } } },
       orderBy: { startsAt: "asc" },
-      take: 7,
+      take: 8,
     }),
   ]);
 

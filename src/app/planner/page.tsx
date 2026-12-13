@@ -78,7 +78,7 @@ async function updateService(formData: FormData) {
   if (notes && notes.length > 120) return;
   await prisma.service.update({ where: { id }, data: { serviceTypeId, startsAt: bogotaLocalToUtc(date, time), notes } });
   revalidatePath("/planner");
-  redirect(`/planner?month=${Number(date.split("-")[1])}&year=${Number(date.split("-")[0])}&ok=${encodeURIComponent("Servicio actualizado correctamente.")}`);
+  redirect(`/planner?month=${Number(date.split("-")[1])}&year=${Number(date.split("-")[0])}&openServices=1&ok=${encodeURIComponent("Servicio actualizado correctamente.")}`);
 }
 
 async function deleteService(formData: FormData) {
@@ -277,25 +277,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
     };
   });
 
-  // conflict summary
-  const conflicts: string[] = [];
-  for (const s of services) {
-    const seen = new Map<string, string[]>();
-    for (const a of s.assignments) {
-      const arr = seen.get(a.memberId) || [];
-      arr.push(a.role.name);
-      seen.set(a.memberId, arr);
-      if (arr.length === 2) {
-        const d = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" }).format(s.startsAt);
-        conflicts.push(`${a.member.name} (${d}): ${arr.join(", ")}`);
-      } else if (arr.length > 2) {
-        // already reported, update last
-        const d = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" }).format(s.startsAt);
-        const idx = conflicts.findIndex((c) => c.startsWith(`${a.member.name} (${d}):`));
-        if (idx >= 0) conflicts[idx] = `${a.member.name} (${d}): ${arr.join(", ")}`;
-      }
-    }
-  }
+  // conflicts are shown inline in PlannerGrid (client-side) to avoid stale static warnings.
 
   return (
     <div className="space-y-6">
@@ -320,16 +302,6 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
 
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
       {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok === "1" ? "Asignación aleatoria aplicada a los espacios vacíos." : searchParams.ok}</div>}
-
-      {conflicts.length > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
-          <p className="text-sm font-semibold text-amber-900">Choques detectados (misma persona en varios roles el mismo servicio)</p>
-          <ul className="mt-2 list-disc pl-5 text-sm text-amber-800">
-            {conflicts.slice(0, 8).map((c, i) => <li key={i}>{c}</li>)}
-            {conflicts.length > 8 && <li>+ {conflicts.length - 8} más...</li>}
-          </ul>
-        </div>
-      )}
 
       <div className="grid gap-4 xl:grid-cols-[1.1fr_1.4fr]">
         <div className="card p-5">

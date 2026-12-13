@@ -186,7 +186,6 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                 {isCenaSlug(r.slug) && <div className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-amber-700">Solo 1er domingo · pareja casada</div>}
               </th>
             ))}
-            <th className="px-4 py-4 font-semibold min-w-[180px]">Estado</th>
           </tr>
         </thead>
         <tbody>
@@ -203,6 +202,12 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                       <div className="font-semibold capitalize text-[var(--ink)]">{s.dateLabel}</div>
                       <div className="text-xs text-[var(--muted)]">{s.timeLabel} · {s.typeName}</div>
                       {s.notes && <div className="mt-0.5 text-xs text-[var(--muted)]">{s.notes}</div>}
+                      {rowConflicts.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {rowConflicts.map((c, i) => <div key={i} className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800">⚠ {c}</div>)}
+                        </div>
+                      )}
+                      {rowMsg[s.id] && <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[10px] text-red-700">{rowMsg[s.id]}</div>}
                     </div>
                   </div>
                 </td>
@@ -253,25 +258,13 @@ export default function PlannerGrid({ services, roles, members }: Props) {
                     </td>
                   );
                 })}
-                <td className="px-4 py-3">
-                  {rowConflicts.length > 0 ? (
-                    <div className="space-y-1">
-                      {rowConflicts.map((c, i) => (
-                        <div key={i} className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">⚠ {c}</div>
-                      ))}
-                    </div>
-                  ) : rowMsg[s.id] ? (
-                    <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-700">{rowMsg[s.id]}</div>
-                  ) : (
-                    <span className="text-[11px] text-[var(--muted)]">Auto-guardado</span>
-                  )}
-                </td>
+                {/* Estado column removed per UX request; conflicts/errors shown under service */}
               </tr>
             );
           })}
           {services.length === 0 && (
             <tr>
-              <td colSpan={displayRoles.length + 2} className="px-6 py-14 text-center">
+              <td colSpan={displayRoles.length + 1} className="px-6 py-14 text-center">
                 <p className="text-lg font-bold text-[var(--ink)]">No hay servicios en este mes</p>
                 <p className="mt-2 text-sm text-[var(--muted)]">Genera los cultos o agrega un evento especial.</p>
               </td>

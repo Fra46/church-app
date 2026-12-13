@@ -22,9 +22,12 @@ async function main() {
     { name: "Puerta", slug: "puerta", sortOrder: 3 },
     { name: "Audiovisuales", slug: "audiovisuales", sortOrder: 4 },
     { name: "Parqueadero", slug: "parqueadero", sortOrder: 5 },
-    { name: "Ujieres", slug: "ujieres", sortOrder: 6 },
-    { name: "Cena del Señor (Hombre)", slug: "cena-del-senor-hombre", sortOrder: 7 },
-    { name: "Cena del Señor (Mujer)", slug: "cena-del-senor-mujer", sortOrder: 8 },
+    { name: "Ujier 1", slug: "ujier-1", sortOrder: 6 },
+    { name: "Ujier 2", slug: "ujier-2", sortOrder: 7 },
+    { name: "Ujier 3", slug: "ujier-3", sortOrder: 8 },
+    { name: "Ujier 4", slug: "ujier-4", sortOrder: 9 },
+    { name: "Cena del Señor (Hombre)", slug: "cena-del-senor-hombre", sortOrder: 10 },
+    { name: "Cena del Señor (Mujer)", slug: "cena-del-senor-mujer", sortOrder: 11 },
   ];
 
   for (const r of roles) {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getWhatsAppProvider } from "@/lib/whatsapp";
 import { renderTemplate } from "@/lib/reminders/templates";
+import MessagesForm from "./MessagesForm";
 
 export const dynamic = "force-dynamic";
 
@@ -109,12 +110,20 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
   ]);
 
   const selectedService = upcomingServices.find((s) => s.id === selectedServiceId) || upcomingServices[0] || null;
-  const serviceFecha = selectedService ? new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }).format(selectedService.startsAt) : "";
-  const serviceHora = selectedService ? new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(selectedService.startsAt) : "";
-  const serviceName = selectedService?.serviceType.name || "nuestro culto";
-  const defaultTemplate = `Hola {nombre}, te saludamos de la Iglesia Cristiana Cuadrangular Vino Nuevo Jireh. Te recordamos que mañana tenemos *${serviceName}* (${serviceFecha}${serviceHora ? ` a las ${serviceHora}` : ""}). ¡Nos alegrará verte!`;
-
   const providerName = process.env.WHATSAPP_PROVIDER === "meta" ? "Meta WhatsApp Cloud API" : "Prueba (dry-run)";
+  const serviceOptions = upcomingServices.map((s) => {
+    const fecha = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }).format(s.startsAt);
+    const hora = new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt);
+    const label = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt) + ` — ${s.serviceType.name}`;
+    return { id: s.id, label, name: s.serviceType.name, fecha, hora };
+  });
+  const groupOptions = [
+    { key: "newcomers", label: "Personas nuevas", count: counts.newcomers },
+    { key: "single_women", label: "Mujeres (todas)", count: counts.singleWomen },
+    { key: "single_men", label: "Hombres (todos)", count: counts.singleMen },
+    { key: "servers", label: "Servidores", count: counts.servers },
+    { key: "all", label: "Todas las personas", count: counts.all },
+  ];
 
   return (
     <div className="space-y-6">
@@ -150,42 +159,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: { o
           <h2 className="text-xl font-bold text-[var(--ink)]">Enviar mensaje al grupo</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">Selecciona un servicio para rellenar fecha/hora, ajusta la plantilla y envía.</p>
 
-          <form action={sendGroupMessage} className="mt-5 space-y-4">
-            <label className="block">
-              <span className="label">Grupo destinatario</span>
-              <select name="group" defaultValue={selectedGroup} className="input">
-                <option value="newcomers">Personas nuevas ({counts.newcomers})</option>
-                <option value="single_women">Mujeres (todas) ({counts.singleWomen})</option>
-                <option value="single_men">Hombres (todos) ({counts.singleMen})</option>
-                <option value="servers">Servidores ({counts.servers})</option>
-                <option value="all">Todas las personas ({counts.all})</option>
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="label">Servicio/culto de referencia</span>
-              <select name="serviceId" defaultValue={selectedService?.id || ""} className="input">
-                <option value="">(Sin servicio específico)</option>
-                {upcomingServices.map((s) => {
-                  const d = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/Bogota" }).format(s.startsAt);
-                  return <option key={s.id} value={s.id}>{d} — {s.serviceType.name}</option>;
-                })}
-              </select>
-              <span className="mt-1 block text-xs text-[var(--muted)]">Usa esto para recordar el culto/servicio (por ejemplo, el día anterior).</span>
-            </label>
-
-            <label className="block">
-              <span className="label">Plantilla del mensaje</span>
-              <textarea name="template" rows={6} required defaultValue={defaultTemplate} className="input" />
-              <span className="mt-1 block text-xs text-[var(--muted)]">Variables: {"{nombre} {fecha} {hora} {servicio}"}. (También puedes escribir texto libre.)</span>
-            </label>
-
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-sm text-[var(--muted)]">
-              Destinatarios actuales del grupo seleccionado: <span className="font-semibold text-[var(--ink)]">{recipients.length}</span>
-            </div>
-
-            <button type="submit" className="btn-primary">Enviar mensaje al grupo</button>
-          </form>
+          <MessagesForm
+            action={sendGroupMessage}
+            groups={groupOptions}
+            services={serviceOptions}
+            selectedGroup={selectedGroup}
+            selectedServiceId={selectedService?.id || ""}
+            recipientsCount={recipients.length}
+          />
         </div>
 
         <div className="card p-6">
