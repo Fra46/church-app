@@ -64,11 +64,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">Sistema de horarios y recordatorios de servicio.</p>
               </div>
 
-              <nav className="flex-1 px-3 py-3">
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Módulos</p>
-                <div className="space-y-0.5">
+              <nav className="px-3 py-4">
+                <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Módulos</p>
+                <div className="flex flex-col gap-1">
                   {navItems.map((item) => (
-                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
+                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
                       <span className="text-[var(--muted)]"><NavIcon href={item.href} /></span>
                       <span>{item.label}</span>
                     </a>
@@ -76,7 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </nav>
 
-              <div className="border-t border-[var(--line)] px-4 py-4 space-y-2">
+              <div className="mt-auto border-t border-[var(--line)] px-4 py-4 space-y-2">
                 <ThemeToggle className="w-full justify-center !py-2 !text-[13px]" />
                 <GuidedTour autoOpen className="w-full justify-center !py-2 !text-[13px]" />
                 <form action="/logout" method="post">
