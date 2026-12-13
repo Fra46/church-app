@@ -76,6 +76,16 @@ function buildCoupleOptions(members: Member[]) {
   return opts;
 }
 
+function StatusLine({ state }: Readonly<{ state: CellState }>) {
+  return (
+    <div className="mt-1 h-4 text-[10px]">
+      {state === "saving" && <span className="text-[var(--muted)]">Guardando...</span>}
+      {state === "saved" && <span className="text-emerald-700">Guardado</span>}
+      {state === "error" && <span className="text-red-600">Error</span>}
+    </div>
+  );
+}
+
 export default function PlannerGrid({ services, roles, members }: Readonly<Props>) {
   const cenaRoles = roles.filter((r) => isCenaSlug(r.slug));
   const cenaHombre = pickCenaRole(cenaRoles, "hombre", cenaRoles[0] || null);
@@ -237,44 +247,30 @@ export default function PlannerGrid({ services, roles, members }: Readonly<Props
                 </td>
                 {displayRoles.map((r) => {
                   const { isCena, applies, value, state } = getCellInfo(s, r);
+                  const selectClass = `input !py-2 ${value ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${state === "error" ? "border-red-300" : ""}`;
                   const currentLabel = isCena ? cenaLabel(s.id) : "";
                   const currentInOptions = !isCena || !value || coupleOptions.some((o) => o.value === value);
                   return (
                     <td key={r.id} className="px-2 py-3">
-                      {applies ? (
+                      {!applies && <div className="rounded-lg border border-dashed border-[var(--line)] bg-[var(--bg)]/60 px-3 py-2.5 text-center text-xs text-[#b8a99c]">No aplica</div>}
+                      {applies && isCena && (
                         <div>
-                          {isCena ? (
-                            <select
-                              value={value}
-                              onChange={(e) => void saveCena(s.id, e.target.value)}
-                              className={`input !py-2 ${value ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${state === "error" ? "border-red-300" : ""}`}
-                            >
-                              <option value="">— Sin asignar —</option>
-                              {!currentInOptions && value && <option value={value}>{currentLabel || "Pareja asignada"}</option>}
-                              {coupleOptions.map((o) => (
-                                <option key={o.value} value={o.value}>{o.label}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <select
-                              value={value}
-                              onChange={(e) => onChange(s.id, r.id, e.target.value)}
-                              className={`input !py-2 ${value ? "bg-[#fffaf8] border-[#eadfd8]" : ""} ${state === "error" ? "border-red-300" : ""}`}
-                            >
-                              <option value="">— Sin asignar —</option>
-                              {members.map((m) => (
-                                <option key={m.id} value={m.id}>{m.name}</option>
-                              ))}
-                            </select>
-                          )}
-                          <div className="mt-1 h-4 text-[10px]">
-                            {state === "saving" && <span className="text-[var(--muted)]">Guardando...</span>}
-                            {state === "saved" && <span className="text-emerald-700">Guardado</span>}
-                            {state === "error" && <span className="text-red-600">Error</span>}
-                          </div>
+                          <select value={value} onChange={(e) => void saveCena(s.id, e.target.value)} className={selectClass}>
+                            <option value="">— Sin asignar —</option>
+                            {!currentInOptions && value && <option value={value}>{currentLabel || "Pareja asignada"}</option>}
+                            {coupleOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                          <StatusLine state={state} />
                         </div>
-                      ) : (
-                        <div className="rounded-lg border border-dashed border-[var(--line)] bg-[var(--bg)]/60 px-3 py-2.5 text-center text-xs text-[#b8a99c]">No aplica</div>
+                      )}
+                      {applies && !isCena && (
+                        <div>
+                          <select value={value} onChange={(e) => onChange(s.id, r.id, e.target.value)} className={selectClass}>
+                            <option value="">— Sin asignar —</option>
+                            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                          </select>
+                          <StatusLine state={state} />
+                        </div>
                       )}
                     </td>
                   );

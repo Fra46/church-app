@@ -104,6 +104,9 @@ function weekIndexInMonth(date: Date, timeZone: string) {
 function weekdayShort(date: Date, timeZone: string) {
   return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(date);
 }
+function serviceMatchKey(s: { serviceTypeId: string; startsAt: Date }) {
+  return `${s.serviceTypeId}|${weekdayShort(s.startsAt, "America/Bogota")}|${weekIndexInMonth(s.startsAt, "America/Bogota")}`;
+}
 
 async function copyPreviousMonth(formData: FormData) {
   "use server";
@@ -121,27 +124,108 @@ async function copyPreviousMonth(formData: FormData) {
     prisma.role.findMany({ select: { id: true, slug: true } }),
   ]);
   const roleById = new Map(roles.map((r) => [r.id, r]));
-  const prevMap = new Map<string, typeof prevServices[number]>();
-  for (const s of prevServices) {
-    const key = `${s.serviceTypeId}|${weekdayShort(s.startsAt, "America/Bogota")}|${weekIndexInMonth(s.startsAt, "America/Bogota")}`;
-    prevMap.set(key, s);
-  }
+  const prevMap = new Map<string, (typeof prevServices)[number]>();
+  for (const s of prevServices) prevMap.set(serviceMatchKey(s), s);
+
   for (const s of currServices) {
-    const key = `${s.serviceTypeId}|${weekdayShort(s.startsAt, "America/Bogota")}|${weekIndexInMonth(s.startsAt, "America/Bogota")}`;
-    const prev = prevMap.get(key);
+    const prev = prevMap.get(serviceMatchKey(s));
     if (!prev) continue;
     for (const a of prev.assignments) {
       const role = roleById.get(a.roleId);
       if (!role) continue;
-      const applies = roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: s.startsAt, timeZone: "America/Bogota" });
-      if (!applies) continue;
+      if (!roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: s.startsAt, timeZone: "America/Bogota" })) continue;
       const exists = await prisma.assignment.findUnique({ where: { serviceId_roleId: { serviceId: s.id, roleId: a.roleId } } });
-      if (exists) continue;
-      await prisma.assignment.create({ data: { serviceId: s.id, roleId: a.roleId, memberId: a.memberId } });
+      if (!exists) await prisma.assignment.create({ data: { serviceId: s.id, roleId: a.roleId, memberId: a.memberId } });
     }
   }
   revalidatePath("/planner");
   redirect(`/planner?month=${month}&year=${year}&ok=${encodeURIComponent("Asignaciones copiadas del mes anterior.")}`);
+}
+
+type PlannerMember = { id: string; name: string; gender: "MALE" | "FEMALE" | null; spouseId: string | null };
+type PlannerRole = { id: string; name: string; slug: string };
+
+function isCenaHombreRole(role: PlannerRole) {
+  return role.slug === "cena-del-senor-hombre" || (role.slug === "cena-del-senor" && role.name.toLowerCase().includes("hombre"));
+}
+function isCenaMujerRole(role: PlannerRole) {
+  return role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"));
+}
+function shuffle<T>(arr: T[]) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+function createPicker(members: PlannerMember[], assignedMemberIds: Set<string>) {
+  const available = members.filter((m) => !assignedMemberIds.has(m.id));
+  shuffle(available);
+  const pick = (predicate?: (m: PlannerMember) => boolean) => {
+    const idx = available.findIndex((m) => !assignedMemberIds.has(m.id) && (!predicate || predicate(m)));
+    if (idx < 0) return null;
+    const [m] = available.splice(idx, 1);
+    assignedMemberIds.add(m.id);
+    return m;
+  };
+  const pickById = (id: string) => {
+    const idx = available.findIndex((m) => m.id === id && !assignedMemberIds.has(m.id));
+    if (idx < 0) return null;
+    const [m] = available.splice(idx, 1);
+    assignedMemberIds.add(m.id);
+    return m;
+  };
+  return { pick, pickById };
+}
+function hasLinkedOppositeSpouse(m: PlannerMember, byId: Map<string, PlannerMember>, assignedMemberIds: Set<string>, wantedGender: "MALE" | "FEMALE", requireSpouseFree: boolean) {
+  if (!m.spouseId) return false;
+  const spouse = byId.get(m.spouseId);
+  if (!spouse || spouse.gender !== wantedGender) return false;
+  if (requireSpouseFree && assignedMemberIds.has(m.spouseId)) return false;
+  if (!requireSpouseFree && !assignedMemberIds.has(m.spouseId)) return false;
+  return true;
+}
+function pickCenaHombre(pick: (pred?: (m: PlannerMember) => boolean) => PlannerMember | null, byId: Map<string, PlannerMember>, assignedMemberIds: Set<string>) {
+  return pick((m) => m.gender === "MALE" && hasLinkedOppositeSpouse(m, byId, assignedMemberIds, "FEMALE", true));
+}
+function pickCenaMujer(params: {
+  service: { assignments: Array<{ roleId: string; memberId: string }> };
+  roles: PlannerRole[];
+  byId: Map<string, PlannerMember>;
+  assignedMemberIds: Set<string>;
+  pick: (pred?: (m: PlannerMember) => boolean) => PlannerMember | null;
+  pickById: (id: string) => PlannerMember | null;
+}) {
+  const { service, roles, byId, assignedMemberIds, pick, pickById } = params;
+  const assignedCenaMale = service.assignments.find((a) => {
+    const r = roles.find((rr) => rr.id === a.roleId);
+    return r ? isCenaHombreRole(r) : false;
+  });
+  const male = assignedCenaMale?.memberId ? byId.get(assignedCenaMale.memberId) : null;
+  if (male?.spouseId && !assignedMemberIds.has(male.spouseId) && byId.get(male.spouseId)?.gender === "FEMALE") {
+    const spouse = pickById(male.spouseId);
+    if (spouse) return spouse;
+  }
+  const byAssignedMale = pick((m) => m.gender === "FEMALE" && !!m.spouseId && assignedMemberIds.has(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE");
+  if (byAssignedMale) return byAssignedMale;
+  return pick((m) => m.gender === "FEMALE" && hasLinkedOppositeSpouse(m, byId, assignedMemberIds, "MALE", true));
+}
+async function maybeAssignCenaSpouse(params: {
+  serviceId: string;
+  serviceStartsAt: Date;
+  member: PlannerMember;
+  roles: PlannerRole[];
+  assignedRoleIds: Set<string>;
+  pickById: (id: string) => PlannerMember | null;
+}) {
+  const { serviceId, serviceStartsAt, member, roles, assignedRoleIds, pickById } = params;
+  if (!member.spouseId) return;
+  const mujerRole = roles.find((r) => isCenaMujerRole(r));
+  if (!mujerRole || assignedRoleIds.has(mujerRole.id)) return;
+  if (!roleAppliesToService({ roleSlug: mujerRole.slug, serviceStartsAt, timeZone: "America/Bogota" })) return;
+  const spouse = pickById(member.spouseId);
+  if (!spouse) return;
+  await prisma.assignment.create({ data: { serviceId, roleId: mujerRole.id, memberId: spouse.id } });
+  assignedRoleIds.add(mujerRole.id);
 }
 
 async function autoAssignMonth(formData: FormData) {
@@ -157,81 +241,36 @@ async function autoAssignMonth(formData: FormData) {
     prisma.role.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }] }),
     prisma.member.findMany({ where: { active: true, category: "SERVER" }, orderBy: { name: "asc" } }),
   ]);
-  if (members.length === 0) { redirect(`/planner?month=${month}&year=${year}&error=${encodeURIComponent("No hay servidores activos para asignar.")}`); return; }
+  if (members.length === 0) {
+    redirect(`/planner?month=${month}&year=${year}&error=${encodeURIComponent("No hay servidores activos para asignar.")}`);
+  }
 
   const byId = new Map(members.map((m) => [m.id, m]));
 
   for (const service of services) {
     const assignedMemberIds = new Set(service.assignments.map((a) => a.memberId));
     const assignedRoleIds = new Set(service.assignments.map((a) => a.roleId));
-    const available = members.filter((m) => !assignedMemberIds.has(m.id));
-    // shuffle available
-    for (let i = available.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [available[i], available[j]] = [available[j], available[i]];
-    }
-    const pick = (predicate?: (m: (typeof members)[number]) => boolean) => {
-      const idx = available.findIndex((m) => !assignedMemberIds.has(m.id) && (!predicate || predicate(m)));
-      if (idx < 0) return null;
-      const [m] = available.splice(idx, 1);
-      assignedMemberIds.add(m.id);
-      return m;
-    };
-    const pickById = (id: string) => {
-      const idx = available.findIndex((m) => m.id === id && !assignedMemberIds.has(m.id));
-      if (idx < 0) return null;
-      const [m] = available.splice(idx, 1);
-      assignedMemberIds.add(m.id);
-      return m;
-    };
+    const { pick, pickById } = createPicker(members as PlannerMember[], assignedMemberIds);
 
     for (const role of roles) {
       if (assignedRoleIds.has(role.id)) continue;
-      const applies = roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" });
-      if (!applies) continue;
-      let member: (typeof members)[number] | null = null;
-      const isCenaHombre = role.slug === "cena-del-senor-hombre" || (role.slug === "cena-del-senor" && role.name.toLowerCase().includes("hombre"));
-      const isCenaMujer = role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"));
+      if (!roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" })) continue;
 
-      if (isCenaHombre) {
-        // Solo parejas casadas enlazadas (hombre con esposa enlazada)
-        member = pick((m) => m.gender === "MALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "FEMALE" && !assignedMemberIds.has(m.spouseId!));
-      } else if (isCenaMujer) {
-        // Prefer spouse of an already-assigned male for this service
-        const assignedCenaMale = service.assignments.find((a) => {
-          const r = roles.find((rr) => rr.id === a.roleId);
-          return r && (r.slug === "cena-del-senor-hombre" || (r.slug === "cena-del-senor" && r.name.toLowerCase().includes("hombre")));
-        });
-        const maleId = assignedCenaMale?.memberId;
-        const male = maleId ? byId.get(maleId) : null;
-        if (male?.spouseId && !assignedMemberIds.has(male.spouseId)) {
-          const spouse = byId.get(male.spouseId);
-          if (spouse?.gender === "FEMALE") member = pickById(male.spouseId);
-        }
-        // Or find a female whose male spouse is already assigned in this service
-        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && assignedMemberIds.has(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE");
-        // Female with linked male spouse available (complete couple)
-        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE" && !assignedMemberIds.has(m.spouseId!));
-      } else {
-        member = pick();
-      }
+      const cenaHombre = isCenaHombreRole(role);
+      const cenaMujer = isCenaMujerRole(role);
+      let member: PlannerMember | null = null;
+      if (cenaHombre) member = pickCenaHombre(pick, byId as Map<string, PlannerMember>, assignedMemberIds);
+      else if (cenaMujer) member = pickCenaMujer({ service, roles, byId: byId as Map<string, PlannerMember>, assignedMemberIds, pick, pickById });
+      else member = pick();
+
       if (!member) {
-        // Si es Cena del Señor y no hay pareja enlazada disponible, saltar ese rol sin bloquear los demás.
-        if (isCenaHombre || isCenaMujer) continue;
+        if (cenaHombre || cenaMujer) continue;
         break;
       }
+
       await prisma.assignment.create({ data: { serviceId: service.id, roleId: role.id, memberId: member.id } });
-      // If we just assigned a cena hombre and the mujer role is empty, try to auto-assign his spouse
-      if (isCenaHombre && member.spouseId) {
-        const mujerRole = roles.find((r) => r.slug === "cena-del-senor-mujer" || (r.slug.startsWith("cena-del-senor") && r.name.toLowerCase().includes("mujer")));
-        if (mujerRole && !assignedRoleIds.has(mujerRole.id) && roleAppliesToService({ roleSlug: mujerRole.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" })) {
-          const spouse = pickById(member.spouseId);
-          if (spouse) {
-            await prisma.assignment.create({ data: { serviceId: service.id, roleId: mujerRole.id, memberId: spouse.id } });
-            assignedRoleIds.add(mujerRole.id);
-          }
-        }
-      }
+      assignedRoleIds.add(role.id);
+      if (cenaHombre) await maybeAssignCenaSpouse({ serviceId: service.id, serviceStartsAt: service.startsAt, member, roles, assignedRoleIds, pickById });
     }
   }
   revalidatePath("/planner");

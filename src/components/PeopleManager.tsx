@@ -163,19 +163,24 @@ export async function PeopleManager({
   if (status === "active") where.active = true;
   if (status === "inactive") where.active = false;
 
+  const orderBy = category === "NEWCOMER"
+    ? [{ active: "desc" as const }, { createdAt: "desc" as const }, { name: "asc" as const }]
+    : [{ active: "desc" as const }, { name: "asc" as const }];
+  const include = { spouse: { select: { name: true } } } as const;
+
   let people;
   let total;
   const editingPromise = searchParams.edit ? prisma.member.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null);
   if (q) {
-    const all = await prisma.member.findMany({ where, include: { spouse: { select: { name: true } } }, orderBy: category === "NEWCOMER" ? [{ active: "desc" }, { createdAt: "desc" }, { name: "asc" }] : [{ active: "desc" }, { name: "asc" }] });
+    const all = await prisma.member.findMany({ where, include, orderBy });
     const nq = norm(q);
-    const filtered = all.filter((m) => norm(m.name).includes(nq) || norm(m.phone).includes(nq) || norm(m.notes || "").includes(nq) || norm(m.spouse?.name || "").includes(nq));
+    const filtered = all.filter((m) => [m.name, m.phone, m.notes || "", m.spouse?.name || ""].some((v) => norm(v).includes(nq)));
     total = filtered.length;
     people = filtered.slice((page - 1) * pageSize, page * pageSize);
   } else {
     [total, people] = await Promise.all([
       prisma.member.count({ where }),
-      prisma.member.findMany({ where, include: { spouse: { select: { name: true } } }, orderBy: category === "NEWCOMER" ? [{ active: "desc" }, { createdAt: "desc" }, { name: "asc" }] : [{ active: "desc" }, { name: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
+      prisma.member.findMany({ where, include, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
     ]);
   }
   const [editing, activeCount, allPeople] = await Promise.all([
