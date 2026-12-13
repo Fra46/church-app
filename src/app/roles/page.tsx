@@ -19,7 +19,11 @@ async function saveRole(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "").trim();
   const name = String(formData.get("name") ?? "").trim();
-  if (!name || name.length < 2 || name.length > 60) { redirect(`/roles?error=Nombre+inválido${id ? `&edit=${id}` : ""}`); return; }
+  if (!name || name.length < 2 || name.length > 60) {
+    const edit = id ? `&edit=${id}` : "";
+    redirect(`/roles?error=Nombre+inválido${edit}`);
+    return;
+  }
   if (id) {
     await prisma.role.update({ where: { id }, data: { name } });
   } else {
@@ -218,4 +222,5 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
     </div>
   );
 }
+
 
