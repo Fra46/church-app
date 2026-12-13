@@ -88,7 +88,7 @@ function RoleForm({ editing, cancelHref = "/roles" }: { editing?: { id: string; 
   );
 }
 
-export default async function RolesPage({ searchParams }: { searchParams: { edit?: string; q?: string; status?: string; error?: string; page?: string } }) {
+export default async function RolesPage({ searchParams }: { searchParams: { edit?: string; q?: string; status?: string; error?: string; ok?: string; page?: string } }) {
   const q = (searchParams.q || "").trim();
   const status = searchParams.status || "all";
   const page = Math.max(1, Number(searchParams.page || 1));

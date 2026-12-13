@@ -29,8 +29,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, cleared: true });
     }
 
-    const member = await prisma.member.findUnique({ where: { id: memberId } });
+    const member = await prisma.member.findUnique({ where: { id: memberId }, include: { spouse: true } });
     if (!member) return NextResponse.json({ error: "Servidor no encontrado" }, { status: 404 });
+
+    // Cena del Señor: solo parejas casadas enlazadas
+    const isCena = role.slug.startsWith("cena-del-senor");
+    if (isCena) {
+      if (!member.spouseId || !member.spouse) {
+        return NextResponse.json({ error: "Para Cena del Señor debes asignar una persona con pareja enlazada (cónyuge)." }, { status: 400 });
+      }
+      const isHombre = role.slug === "cena-del-senor-hombre" || role.name.toLowerCase().includes("hombre");
+      const isMujer = role.slug === "cena-del-senor-mujer" || role.name.toLowerCase().includes("mujer");
+      if (isHombre && member.gender !== "MALE") {
+        return NextResponse.json({ error: "Este puesto de Cena del Señor requiere un hombre con pareja enlazada." }, { status: 400 });
+      }
+      if (isMujer && member.gender !== "FEMALE") {
+        return NextResponse.json({ error: "Este puesto de Cena del Señor requiere una mujer con pareja enlazada." }, { status: 400 });
+      }
+      if (isHombre && member.spouse.gender !== "FEMALE") {
+        return NextResponse.json({ error: "La pareja enlazada debe ser una mujer para este puesto." }, { status: 400 });
+      }
+      if (isMujer && member.spouse.gender !== "MALE") {
+        return NextResponse.json({ error: "La pareja enlazada debe ser un hombre para este puesto." }, { status: 400 });
+      }
+    }
 
     // Conflict detection: same member assigned to another role in same service
     const conflicts = await prisma.assignment.findMany({

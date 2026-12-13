@@ -191,12 +191,8 @@ async function autoAssignMonth(formData: FormData) {
       const isCenaMujer = role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"));
 
       if (isCenaHombre) {
-        // Prefer married couple: male with linked female spouse available
+        // Solo parejas casadas enlazadas (hombre con esposa enlazada)
         member = pick((m) => m.gender === "MALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "FEMALE" && !assignedMemberIds.has(m.spouseId!));
-        // Fallback: any male with a spouse link
-        if (!member) member = pick((m) => m.gender === "MALE" && !!m.spouseId);
-        // Last fallback: any male
-        if (!member) member = pick((m) => m.gender === "MALE");
       } else if (isCenaMujer) {
         // Prefer spouse of an already-assigned male for this service
         const assignedCenaMale = service.assignments.find((a) => {
@@ -206,18 +202,21 @@ async function autoAssignMonth(formData: FormData) {
         const maleId = assignedCenaMale?.memberId;
         const male = maleId ? byId.get(maleId) : null;
         if (male?.spouseId && !assignedMemberIds.has(male.spouseId)) {
-          member = pickById(male.spouseId);
+          const spouse = byId.get(male.spouseId);
+          if (spouse?.gender === "FEMALE") member = pickById(male.spouseId);
         }
         // Or find a female whose male spouse is already assigned in this service
-        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && assignedMemberIds.has(m.spouseId));
-        // Prefer married couple female available
+        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && assignedMemberIds.has(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE");
+        // Female with linked male spouse available (complete couple)
         if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE" && !assignedMemberIds.has(m.spouseId!));
-        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId);
-        if (!member) member = pick((m) => m.gender === "FEMALE");
       } else {
         member = pick();
       }
-      if (!member) break;
+      if (!member) {
+        // Si es Cena del Señor y no hay pareja enlazada disponible, saltar ese rol sin bloquear los demás.
+        if (isCenaHombre || isCenaMujer) continue;
+        break;
+      }
       await prisma.assignment.create({ data: { serviceId: service.id, roleId: role.id, memberId: member.id } });
       // If we just assigned a cena hombre and the mujer role is empty, try to auto-assign his spouse
       if (isCenaHombre && member.spouseId) {
