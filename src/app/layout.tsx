@@ -29,7 +29,7 @@ const navItems = [
 ];
 
 function NavIcon({ href }: { href: string }) {
-  const common = "h-5 w-5";
+  const common = "h-[18px] w-[18px]";
   if (href === "/") return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>;
   if (href === "/planner") return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>;
   if (href === "/members") return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
@@ -52,23 +52,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="min-h-screen lg:grid lg:grid-cols-[280px_1fr] print:block">
             {/* Sidebar */}
             <aside className="hidden border-r border-[var(--line)] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="border-b border-[var(--line)] px-5 py-4">
+              <div className="border-b border-[var(--line)] px-5 py-5">
                 <a href="/" className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-10 w-10 rounded-lg object-cover ring-1 ring-[var(--line)]" />
+                  <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-11 w-11 rounded-xl object-cover ring-1 ring-[var(--line)]" />
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--brand)]">ICC Vino Nuevo</p>
-                    <p className="text-base font-extrabold leading-tight text-[var(--ink)]">Jireh</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--brand)]">ICC Vino Nuevo</p>
+                    <p className="text-lg font-extrabold leading-tight text-[var(--ink)]">Jireh</p>
                   </div>
                 </a>
-                <p className="mt-2 text-[11px] leading-snug text-[var(--muted)]">Horarios y recordatorios.</p>
+                <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">Sistema de horarios y recordatorios de servicio.</p>
               </div>
 
               <nav className="flex-1 px-3 py-3">
                 <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Módulos</p>
                 <div className="space-y-0.5">
                   {navItems.map((item) => (
-                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
+                    <a key={item.href} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[var(--ink-soft)] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]">
                       <span className="text-[var(--muted)]"><NavIcon href={item.href} /></span>
                       <span>{item.label}</span>
                     </a>
@@ -76,11 +76,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </nav>
 
-              <div className="border-t border-[var(--line)] px-4 py-3 space-y-2">
-                <ThemeToggle className="w-full justify-center !py-2" />
-                <GuidedTour autoOpen />
+              <div className="border-t border-[var(--line)] px-4 py-4 space-y-2">
+                <ThemeToggle className="w-full justify-center !py-2 !text-[13px]" />
+                <GuidedTour autoOpen className="w-full justify-center !py-2 !text-[13px]" />
                 <form action="/logout" method="post">
-                  <button className="btn-ghost w-full justify-center !py-2" type="submit">Cerrar sesión</button>
+                  <button className="btn-ghost w-full justify-center !py-2 !text-[13px]" type="submit">Cerrar sesión</button>
                 </form>
               </div>
             </aside>
