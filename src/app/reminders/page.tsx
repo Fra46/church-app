@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { generateReminderJobs } from "@/lib/reminders/generator";
 import { getWhatsAppProvider } from "@/lib/whatsapp";
@@ -32,14 +33,17 @@ async function generateJobs(formData: FormData) {
     timeZone: "America/Bogota",
     now,
   });
+  let created = 0;
   for (const job of jobs) {
     try {
       await prisma.messageJob.create({
         data: { assignmentId: job.assignmentId, reminderRuleId: job.reminderRuleId, scheduledFor: job.scheduledFor, messageBody: job.messageBody, status: "PENDING", channel: "whatsapp" },
       });
+      created++;
     } catch { /* duplicate */ }
   }
   revalidatePath("/reminders");
+  redirect(`/reminders?ok=${encodeURIComponent(created > 0 ? `Se generaron ${created} recordatorio(s).` : "No había recordatorios nuevos para generar.")}`);
 }
 
 async function sendPending(formData: FormData) {
@@ -55,14 +59,18 @@ async function sendPending(formData: FormData) {
     take: 100,
   });
   const provider = getWhatsAppProvider();
+  let sent = 0;
+  let failed = 0;
   for (const job of pending) {
     const res = await provider.sendText({ to: job.assignment.member.phone, body: job.messageBody });
     await prisma.messageJob.update({
       where: { id: job.id },
       data: { status: res.ok ? "SENT" : "FAILED", providerMessageId: res.providerMessageId ?? null, error: res.error ?? null, sentAt: res.ok ? new Date() : null },
     });
+    if (res.ok) sent++; else failed++;
   }
   revalidatePath("/reminders");
+  redirect(`/reminders?ok=${encodeURIComponent(pending.length === 0 ? "No había recordatorios pendientes para enviar." : `Envío procesado: ${sent} enviado(s), ${failed} fallido(s).`)}`);
 }
 
 async function clearJobs() {
@@ -70,9 +78,10 @@ async function clearJobs() {
   await requireAdmin();
   await prisma.messageJob.deleteMany({});
   revalidatePath("/reminders");
+  redirect(`/reminders?ok=${encodeURIComponent("Historial de recordatorios limpiado correctamente.")}`);
 }
 
-export default async function RemindersPage() {
+export default async function RemindersPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
   const [rules, jobs, upcomingCount] = await Promise.all([
     prisma.reminderRule.findMany({ orderBy: [{ offsetMinutes: "desc" }] }),
     prisma.messageJob.findMany({
@@ -99,6 +108,9 @@ export default async function RemindersPage() {
           Costo estimado: <span className="font-semibold text-[var(--ink)]">~COP 2,95 / mensaje</span>
         </div>
       </div>
+
+      {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
+      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok}</div>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[

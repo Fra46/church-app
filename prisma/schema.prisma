@@ -24,6 +24,11 @@ enum Gender {
   FEMALE
 }
 
+enum PersonCategory {
+  SERVER
+  NEWCOMER
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -35,17 +40,22 @@ model User {
 }
 
 model Member {
-  id          String       @id @default(cuid())
+  id          String         @id @default(cuid())
   name        String
-  phone       String       // E.164, e.g. +573182475146
+  phone       String         // E.164, e.g. +573182475146
   gender      Gender?
-  active      Boolean      @default(true)
+  category    PersonCategory @default(SERVER)
+  spouseId    String?        @unique
+  spouse      Member?        @relation("Spouse", fields: [spouseId], references: [id])
+  spouseOf    Member?        @relation("Spouse")
+  active      Boolean        @default(true)
   notes       String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
   assignments Assignment[]
 
   @@index([active])
+  @@index([category, active])
 }
 
 model Role {
@@ -157,4 +167,21 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([action])
+}
+
+model BroadcastMessage {
+  id                String        @id @default(cuid())
+  groupKey          String
+  recipientId       String?
+  recipientName     String
+  recipientPhone    String
+  body              String
+  status            MessageStatus @default(PENDING)
+  providerMessageId String?
+  error             String?
+  sentAt            DateTime?
+  createdAt         DateTime      @default(now())
+
+  @@index([createdAt])
+  @@index([status])
 }

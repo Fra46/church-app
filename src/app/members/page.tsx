@@ -18,6 +18,23 @@ function normalizePhone(raw: string): string {
 function isValidPhone(phone: string) { return /^\+?\d{10,15}$/.test(phone.replace(/\s+/g, "")); }
 function norm(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
 
+async function syncSpouse(memberId: string, spouseId: string | null) {
+  const current = await prisma.member.findUnique({ where: { id: memberId }, select: { spouseId: true } });
+  const prevSpouseId = current?.spouseId || null;
+  if (prevSpouseId && prevSpouseId !== spouseId) {
+    await prisma.member.update({ where: { id: prevSpouseId }, data: { spouseId: null } });
+  }
+  if (spouseId) {
+    // detach spouse's previous partner if different
+    const spouse = await prisma.member.findUnique({ where: { id: spouseId }, select: { spouseId: true } });
+    if (spouse?.spouseId && spouse.spouseId !== memberId) {
+      await prisma.member.update({ where: { id: spouse.spouseId }, data: { spouseId: null } });
+    }
+    await prisma.member.update({ where: { id: spouseId }, data: { spouseId: memberId } });
+  }
+  await prisma.member.update({ where: { id: memberId }, data: { spouseId } });
+}
+
 async function saveMember(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -27,11 +44,20 @@ async function saveMember(formData: FormData) {
   const notes = String(formData.get("notes") || "").trim() || null;
   const genderRaw = String(formData.get("gender") || "").trim();
   const gender = genderRaw === "MALE" || genderRaw === "FEMALE" ? genderRaw : null;
+  const spouseIdRaw = String(formData.get("spouseId") || "").trim();
+  const spouseId = spouseIdRaw || null;
   if (!name || name.length < 2 || name.length > 80) return redirect("/members?error=Nombre+inválido");
   if (!isValidPhone(phone)) return redirect(`/members?error=Teléfono+inválido${id ? `&edit=${id}` : ""}`);
-  if (id) await prisma.member.update({ where: { id }, data: { name, phone, notes, gender } });
-  else await prisma.member.create({ data: { name, phone, notes, gender } });
-  revalidatePath("/members"); redirect("/members?ok=1");
+  if (spouseId && spouseId === id) return redirect(`/members?error=${encodeURIComponent("No puedes enlazar la persona consigo misma.")}${id ? `&edit=${id}` : ""}`);
+
+  if (id) {
+    await prisma.member.update({ where: { id }, data: { name, phone, notes, gender, category: "SERVER" } });
+    await syncSpouse(id, spouseId);
+  } else {
+    const created = await prisma.member.create({ data: { name, phone, notes, gender, category: "SERVER" } });
+    if (spouseId) await syncSpouse(created.id, spouseId);
+  }
+  revalidatePath("/members"); revalidatePath("/planner"); redirect("/members?ok=1");
 }
 
 async function toggleMember(formData: FormData) {
@@ -42,18 +68,23 @@ async function toggleMember(formData: FormData) {
   if (!id) return;
   await prisma.member.update({ where: { id }, data: { active: !active } });
   revalidatePath("/members");
+  redirect(`/members?ok=${encodeURIComponent(active ? "Servidor desactivado correctamente." : "Servidor activado correctamente.")}`);
 }
 async function deleteMember(formData: FormData) {
   "use server";
   await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
+  const current = await prisma.member.findUnique({ where: { id }, select: { spouseId: true } });
+  if (current?.spouseId) await prisma.member.update({ where: { id: current.spouseId }, data: { spouseId: null } });
   await prisma.assignment.deleteMany({ where: { memberId: id } });
   await prisma.member.delete({ where: { id } });
   revalidatePath("/members"); revalidatePath("/planner");
+  redirect(`/members?ok=${encodeURIComponent("Servidor eliminado correctamente.")}`);
 }
 
-function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: string; name: string; phone: string; notes: string | null; gender?: "MALE" | "FEMALE" | null } | null; cancelHref?: string }) {
+function MemberForm({ editing, allPeople, cancelHref = "/members" }: { editing?: { id: string; name: string; phone: string; notes: string | null; gender?: "MALE" | "FEMALE" | null; spouseId?: string | null } | null; allPeople: Array<{ id: string; name: string; gender: "MALE" | "FEMALE" | null; spouseId: string | null; category: "SERVER" | "NEWCOMER" }>; cancelHref?: string }) {
+  const options = allPeople.filter((p) => p.id !== editing?.id && (!p.spouseId || p.spouseId === editing?.id));
   return (
     <form action={saveMember} className="space-y-4">
       <input type="hidden" name="id" value={editing?.id || ""} />
@@ -67,12 +98,22 @@ function MemberForm({ editing, cancelHref = "/members" }: { editing?: { id: stri
         <span className="mt-1 block text-xs text-[var(--muted)]">Se normaliza a formato +57 automáticamente.</span>
       </label>
       <label className="block">
-        <span className="label">Género (opcional)</span>
+        <span className="label">Género</span>
         <select name="gender" defaultValue={editing?.gender || ""} className="input">
           <option value="">Sin especificar</option>
           <option value="MALE">Hombre</option>
           <option value="FEMALE">Mujer</option>
         </select>
+      </label>
+      <label className="block">
+        <span className="label">Cónyuge (pareja enlazada)</span>
+        <select name="spouseId" defaultValue={editing?.spouseId || ""} className="input">
+          <option value="">Sin enlace</option>
+          {options.map((p) => (
+            <option key={p.id} value={p.id}>{p.name} {p.category === "NEWCOMER" ? "(Nueva persona)" : "(Servidor)"}{p.gender === "MALE" ? " · Hombre" : p.gender === "FEMALE" ? " · Mujer" : ""}</option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-[var(--muted)]">Para la Cena del Señor, la asignación se maneja por pareja casada enlazada.</span>
       </label>
       <label className="block">
         <span className="label">Nota (opcional)</span>
@@ -91,7 +132,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
   const status = searchParams.status || "all";
   const page = Math.max(1, Number(searchParams.page || 1));
   const pageSize = 15;
-  const where: Prisma.MemberWhereInput = {};
+  const where: Prisma.MemberWhereInput = { category: "SERVER" };
   if (status === "active") where.active = true;
   if (status === "inactive") where.active = false;
 
@@ -99,20 +140,21 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
   let total;
   const editingPromise = searchParams.edit ? prisma.member.findUnique({ where: { id: searchParams.edit } }) : Promise.resolve(null);
   if (q) {
-    const all = await prisma.member.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }] });
+    const all = await prisma.member.findMany({ where, include: { spouse: { select: { name: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] });
     const nq = norm(q);
-    const filtered = all.filter((m) => norm(m.name).includes(nq) || norm(m.phone).includes(nq) || norm(m.notes || "").includes(nq));
+    const filtered = all.filter((m) => norm(m.name).includes(nq) || norm(m.phone).includes(nq) || norm(m.notes || "").includes(nq) || norm(m.spouse?.name || "").includes(nq));
     total = filtered.length;
     members = filtered.slice((page - 1) * pageSize, page * pageSize);
   } else {
     [total, members] = await Promise.all([
       prisma.member.count({ where }),
-      prisma.member.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
+      prisma.member.findMany({ where, include: { spouse: { select: { name: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
     ]);
   }
-  const [editing, activeCount] = await Promise.all([
+  const [editing, activeCount, allPeople] = await Promise.all([
     editingPromise,
-    prisma.member.count({ where: { active: true } }),
+    prisma.member.count({ where: { active: true, category: "SERVER" } }),
+    prisma.member.findMany({ select: { id: true, name: true, gender: true, spouseId: true, category: true }, orderBy: { name: "asc" } }),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const makeHref = (p: number) => `/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${p}`;
@@ -130,12 +172,13 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
             <span className="font-semibold text-[var(--ink)]">{activeCount}</span> <span className="text-[var(--muted)]">activos</span>
           </div>
           <CreateEntityButton label="Nuevo servidor" title="Nuevo servidor">
-            <MemberForm />
+            <MemberForm allPeople={allPeople} />
           </CreateEntityButton>
         </div>
       </div>
 
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
+      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok === "1" ? "Cambios guardados correctamente." : searchParams.ok}</div>}
 
       {editing && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
@@ -145,7 +188,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
               <h2 className="text-lg font-bold text-[var(--ink)]">Editar servidor</h2>
               <a href={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} className="btn-ghost !px-3 !py-2 !text-xs">Cerrar</a>
             </div>
-            <MemberForm editing={editing} cancelHref={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} />
+            <MemberForm editing={editing} allPeople={allPeople} cancelHref={`/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&page=${page}`} />
           </div>
         </div>
       )}
@@ -154,7 +197,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
         <AutoFilterForm action="/members" className="flex flex-wrap items-end gap-3">
           <label className="block min-w-[240px] flex-1">
             <span className="label">Buscar</span>
-            <input name="q" defaultValue={q} placeholder="Nombre o teléfono..." className="input" />
+            <input name="q" type="search" enterKeyHint="search" autoComplete="off" defaultValue={q} placeholder="Nombre o teléfono..." className="input" />
           </label>
           <label className="block w-44">
             <span className="label">Estado</span>
@@ -164,6 +207,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
               <option value="inactive">Inactivos</option>
             </select>
           </label>
+          <button type="submit" className="btn-ghost">Buscar</button>
           {(q || status !== "all") && <a href="/members" className="btn-ghost">Limpiar</a>}
         </AutoFilterForm>
       </div>
@@ -174,6 +218,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
             <tr>
               <th className="px-5 py-4 font-semibold">Servidor</th>
               <th className="px-5 py-4 font-semibold">WhatsApp</th>
+              <th className="px-5 py-4 font-semibold">Pareja</th>
               <th className="px-5 py-4 font-semibold">Estado</th>
               <th className="px-5 py-4 font-semibold">Acciones</th>
             </tr>
@@ -193,6 +238,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
                   </div>
                 </td>
                 <td className="px-5 py-4 text-[var(--muted)]">{m.phone}</td>
+                <td className="px-5 py-4 text-[var(--muted)]">{m.spouse?.name || <span className="text-[#c9b8aa]">Sin enlace</span>}</td>
                 <td className="px-5 py-4"><span className={`pill ${m.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{m.active ? "Activo" : "Inactivo"}</span></td>
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap gap-2">
@@ -203,7 +249,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { ed
                 </td>
               </tr>
             ))}
-            {members.length === 0 && <tr><td colSpan={4} className="px-5 py-12 text-center text-[var(--muted)]">{q || status !== "all" ? "No hay resultados para los filtros." : "No hay servidores registrados."}</td></tr>}
+            {members.length === 0 && <tr><td colSpan={5} className="px-5 py-12 text-center text-[var(--muted)]">{q || status !== "all" ? "No hay resultados para los filtros." : "No hay servidores registrados."}</td></tr>}
           </tbody>
         </table>
       </div>

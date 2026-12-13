@@ -48,6 +48,7 @@ async function generateMonthServices(formData: FormData) {
     if (!exists) await prisma.service.create({ data: { serviceTypeId: cfg.id, startsAt, notes: `${day === 0 ? "Domingo" : "Miércoles"} ${d.getUTCDate()}` } });
   }
   revalidatePath("/planner");
+  redirect(`/planner?month=${month}&year=${year}&ok=${encodeURIComponent("Servicios del mes generados correctamente.")}`);
 }
 
 async function createSpecialService(formData: FormData) {
@@ -61,6 +62,8 @@ async function createSpecialService(formData: FormData) {
   if (notes && notes.length > 120) return;
   await prisma.service.create({ data: { serviceTypeId, startsAt: bogotaLocalToUtc(date, time), notes } });
   revalidatePath("/planner");
+  const [y, m] = date.split("-").map(Number);
+  redirect(`/planner?month=${m}&year=${y}&ok=${encodeURIComponent("Servicio creado correctamente.")}`);
 }
 
 async function updateService(formData: FormData) {
@@ -75,16 +78,20 @@ async function updateService(formData: FormData) {
   if (notes && notes.length > 120) return;
   await prisma.service.update({ where: { id }, data: { serviceTypeId, startsAt: bogotaLocalToUtc(date, time), notes } });
   revalidatePath("/planner");
-  redirect(`/planner?month=${Number(date.split("-")[1])}&year=${Number(date.split("-")[0])}`);
+  redirect(`/planner?month=${Number(date.split("-")[1])}&year=${Number(date.split("-")[0])}&ok=${encodeURIComponent("Servicio actualizado correctamente.")}`);
 }
 
 async function deleteService(formData: FormData) {
   "use server";
   await requireAdmin();
   const id = String(formData.get("id") || "");
+  const month = Number(formData.get("month") || 0);
+  const year = Number(formData.get("year") || 0);
   if (!id) return;
   await prisma.service.delete({ where: { id } });
   revalidatePath("/planner");
+  if (month && year) redirect(`/planner?month=${month}&year=${year}&ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
+  redirect(`/planner?ok=${encodeURIComponent("Servicio eliminado correctamente.")}`);
 }
 
 function weekIndexInMonth(date: Date, timeZone: string) {
@@ -131,6 +138,7 @@ async function copyPreviousMonth(formData: FormData) {
     }
   }
   revalidatePath("/planner");
+  redirect(`/planner?month=${month}&year=${year}&ok=${encodeURIComponent("Asignaciones copiadas del mes anterior.")}`);
 }
 
 async function autoAssignMonth(formData: FormData) {
@@ -144,9 +152,11 @@ async function autoAssignMonth(formData: FormData) {
   const [services, roles, members] = await Promise.all([
     prisma.service.findMany({ where: { startsAt: { gte: from, lt: to } }, include: { assignments: true }, orderBy: { startsAt: "asc" } }),
     prisma.role.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }] }),
-    prisma.member.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.member.findMany({ where: { active: true, category: "SERVER" }, orderBy: { name: "asc" } }),
   ]);
   if (members.length === 0) { redirect(`/planner?month=${month}&year=${year}&error=${encodeURIComponent("No hay servidores activos para asignar.")}`); return; }
+
+  const byId = new Map(members.map((m) => [m.id, m]));
 
   for (const service of services) {
     const assignedMemberIds = new Set(service.assignments.map((a) => a.memberId));
@@ -164,21 +174,62 @@ async function autoAssignMonth(formData: FormData) {
       assignedMemberIds.add(m.id);
       return m;
     };
+    const pickById = (id: string) => {
+      const idx = available.findIndex((m) => m.id === id && !assignedMemberIds.has(m.id));
+      if (idx < 0) return null;
+      const [m] = available.splice(idx, 1);
+      assignedMemberIds.add(m.id);
+      return m;
+    };
 
     for (const role of roles) {
       if (assignedRoleIds.has(role.id)) continue;
       const applies = roleAppliesToService({ roleSlug: role.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" });
       if (!applies) continue;
-      let member = null;
-      if (role.slug === "cena-del-senor-hombre" || role.slug === "cena-del-senor" && role.name.toLowerCase().includes("hombre")) {
-        member = pick((m) => m.gender === "MALE") || pick();
-      } else if (role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"))) {
-        member = pick((m) => m.gender === "FEMALE") || pick();
+      let member: (typeof members)[number] | null = null;
+      const isCenaHombre = role.slug === "cena-del-senor-hombre" || (role.slug === "cena-del-senor" && role.name.toLowerCase().includes("hombre"));
+      const isCenaMujer = role.slug === "cena-del-senor-mujer" || (role.slug.startsWith("cena-del-senor") && role.name.toLowerCase().includes("mujer"));
+
+      if (isCenaHombre) {
+        // Prefer married couple: male with linked female spouse available
+        member = pick((m) => m.gender === "MALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "FEMALE" && !assignedMemberIds.has(m.spouseId!));
+        // Fallback: any male with a spouse link
+        if (!member) member = pick((m) => m.gender === "MALE" && !!m.spouseId);
+        // Last fallback: any male
+        if (!member) member = pick((m) => m.gender === "MALE");
+      } else if (isCenaMujer) {
+        // Prefer spouse of an already-assigned male for this service
+        const assignedCenaMale = service.assignments.find((a) => {
+          const r = roles.find((rr) => rr.id === a.roleId);
+          return r && (r.slug === "cena-del-senor-hombre" || (r.slug === "cena-del-senor" && r.name.toLowerCase().includes("hombre")));
+        });
+        const maleId = assignedCenaMale?.memberId;
+        const male = maleId ? byId.get(maleId) : null;
+        if (male?.spouseId && !assignedMemberIds.has(male.spouseId)) {
+          member = pickById(male.spouseId);
+        }
+        // Or find a female whose male spouse is already assigned in this service
+        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && assignedMemberIds.has(m.spouseId));
+        // Prefer married couple female available
+        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId && !!byId.get(m.spouseId) && byId.get(m.spouseId)?.gender === "MALE" && !assignedMemberIds.has(m.spouseId!));
+        if (!member) member = pick((m) => m.gender === "FEMALE" && !!m.spouseId);
+        if (!member) member = pick((m) => m.gender === "FEMALE");
       } else {
         member = pick();
       }
       if (!member) break;
       await prisma.assignment.create({ data: { serviceId: service.id, roleId: role.id, memberId: member.id } });
+      // If we just assigned a cena hombre and the mujer role is empty, try to auto-assign his spouse
+      if (isCenaHombre && member.spouseId) {
+        const mujerRole = roles.find((r) => r.slug === "cena-del-senor-mujer" || (r.slug.startsWith("cena-del-senor") && r.name.toLowerCase().includes("mujer")));
+        if (mujerRole && !assignedRoleIds.has(mujerRole.id) && roleAppliesToService({ roleSlug: mujerRole.slug, serviceStartsAt: service.startsAt, timeZone: "America/Bogota" })) {
+          const spouse = pickById(member.spouseId);
+          if (spouse) {
+            await prisma.assignment.create({ data: { serviceId: service.id, roleId: mujerRole.id, memberId: spouse.id } });
+            assignedRoleIds.add(mujerRole.id);
+          }
+        }
+      }
     }
   }
   revalidatePath("/planner");
@@ -193,7 +244,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
 
   const [roles, members, services, serviceTypes, editingService] = await Promise.all([
     prisma.role.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }] }),
-    prisma.member.findMany({ where: { active: true }, orderBy: [{ name: "asc" }] }),
+    prisma.member.findMany({ where: { active: true, category: "SERVER" }, orderBy: [{ name: "asc" }] }),
     prisma.service.findMany({
       where: { startsAt: { gte: start, lt: end } },
       include: { serviceType: true, assignments: { include: { member: true, role: true } } },
@@ -269,7 +320,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
       </div>
 
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
-      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Asignación aleatoria aplicada a los espacios vacíos.</div>}
+      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok === "1" ? "Asignación aleatoria aplicada a los espacios vacíos." : searchParams.ok}</div>}
 
       {conflicts.length > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
@@ -374,7 +425,12 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
                           <a className="btn-ghost !px-3 !py-1.5 !text-xs" href={`/planner?month=${month}&year=${year}&editService=${s.id}`}>Editar</a>
-                          <form action={deleteService}><input type="hidden" name="id" value={s.id} /><button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button></form>
+                          <form action={deleteService}>
+                            <input type="hidden" name="id" value={s.id} />
+                            <input type="hidden" name="month" value={month} />
+                            <input type="hidden" name="year" value={year} />
+                            <button className="btn-danger !px-3 !py-1.5 !text-xs">Eliminar</button>
+                          </form>
                         </div>
                       </td>
                     </tr>

@@ -71,20 +71,20 @@ async function main() {
 
   // Sample members (from the photo - a few; admin can add the rest)
   const members = [
-    { name: "Rosa Angelica", phone: "+573000000001" },
-    { name: "Ma Jose", phone: "+573000000002" },
-    { name: "Adil", phone: "+573000000003" },
-    { name: "Carlos", phone: "+573000000004" },
-    { name: "Fernando", phone: "+573000000005" },
-    { name: "Juan", phone: "+573000000006" },
-    { name: "Marlyn", phone: "+573000000007" },
-    { name: "Johana", phone: "+573000000008" },
-    { name: "Isneira", phone: "+573000000009" },
-    { name: "Elizabeth", phone: "+573000000010" },
+    { name: "Rosa Angelica", phone: "+573000000001", gender: "FEMALE" as const },
+    { name: "Ma Jose", phone: "+573000000002", gender: "FEMALE" as const },
+    { name: "Adil", phone: "+573000000003", gender: "MALE" as const },
+    { name: "Carlos", phone: "+573000000004", gender: "MALE" as const },
+    { name: "Fernando", phone: "+573000000005", gender: "MALE" as const },
+    { name: "Juan", phone: "+573000000006", gender: "MALE" as const },
+    { name: "Marlyn", phone: "+573000000007", gender: "FEMALE" as const },
+    { name: "Johana", phone: "+573000000008", gender: "FEMALE" as const },
+    { name: "Isneira", phone: "+573000000009", gender: "FEMALE" as const },
+    { name: "Elizabeth", phone: "+573000000010", gender: "FEMALE" as const },
   ];
   for (const m of members) {
     const found = await prisma.member.findFirst({ where: { name: m.name } });
-    if (!found) await prisma.member.create({ data: m });
+    if (!found) await prisma.member.create({ data: { ...m, category: "SERVER" } });
   }
 
   // Sample services for Feb 2026 (from the photo) so the planner grid shows up

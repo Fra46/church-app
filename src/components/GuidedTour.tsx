@@ -6,13 +6,15 @@ import { createPortal } from "react-dom";
 type Step = { title: string; body: string; href: string; selector?: string };
 
 const STEPS: Step[] = [
-  { title: "Inicio", body: "Aquí ves el resumen rápido en los KPI: servidores activos, roles, servicios, pendientes y enviados. Úsalos para entrar a cada módulo.", href: "/", selector: '[data-tour="kpis"]' },
+  { title: "Inicio", body: "Aquí ves el resumen rápido: servidores, personas nuevas, roles, servicios y recordatorios. Úsalo para entrar a cada módulo.", href: "/", selector: '[data-tour="kpis"]' },
   { title: "Planificador mensual", body: "Genera el mes, navega entre meses y asigna servidores por celda. Cada cambio se guarda automáticamente.", href: "/planner", selector: "main h1" },
-  { title: "Asignación aleatoria", body: "Usa “Asignar vacíos al azar” para completar puestos sin cubrir. Respeta la regla de Cena del Señor (solo primer domingo) y el género configurado.", href: "/planner", selector: '[data-tour="auto-assign"]' },
+  { title: "Asignación aleatoria", body: "Usa “Asignar vacíos al azar” para completar puestos sin cubrir. Para Cena del Señor prioriza parejas casadas enlazadas.", href: "/planner", selector: '[data-tour="auto-assign"]' },
   { title: "Servicios del mes", body: "Abre “Servicios del mes” para editar/eliminar un servicio dentro del modal, sin perder la trazabilidad.", href: "/planner", selector: '[data-tour="services-month"]' },
-  { title: "Servidores", body: "Registra personas con WhatsApp y género. Busca por nombre (sin importar tildes) y presiona Enter para filtrar.", href: "/members", selector: "main input[name='q']" },
+  { title: "Servidores", body: "Registra servidores con WhatsApp, género y enlace de pareja (cónyuge). Busca por nombre y presiona Enter/Buscar.", href: "/members", selector: "main input[name='q']" },
+  { title: "Personas nuevas", body: "Registra personas nuevas que llegan a la iglesia para seguimiento y mensajes de bienvenida/recordatorio.", href: "/newcomers", selector: "main h1" },
   { title: "Roles", body: "Crea o ajusta puestos de servicio. Puedes activar/desactivar y ordenar.", href: "/roles", selector: "main table" },
   { title: "Recordatorios", body: "Genera recordatorios para asignaciones futuras y envía pendientes. El modo prueba (dry-run) no envía WhatsApp real.", href: "/reminders", selector: "main h2" },
+  { title: "Mensajes por grupo", body: "Envía mensajes manuales por grupo (personas nuevas, mujeres solas, hombres solos) con plantilla y servicio de referencia.", href: "/messages", selector: "main h1" },
   { title: "Configuración", body: "Configura tipos de servicio, reglas de recordatorio y usuarios. Solo el super admin puede restablecer contraseñas de otros.", href: "/settings", selector: "#seguridad" },
 ];
 

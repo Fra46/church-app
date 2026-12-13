@@ -40,6 +40,7 @@ async function toggleRole(formData: FormData) {
   if (!id) return;
   await prisma.role.update({ where: { id }, data: { active: !active } });
   revalidatePath("/roles"); revalidatePath("/planner");
+  redirect(`/roles?ok=${encodeURIComponent(active ? "Rol desactivado correctamente." : "Rol activado correctamente.")}`);
 }
 
 async function moveRole(formData: FormData) {
@@ -67,7 +68,7 @@ async function deleteRole(formData: FormData) {
   const count = await prisma.assignment.count({ where: { roleId: id } });
   if (count > 0) { redirect(`/roles?error=${encodeURIComponent("No se puede eliminar: el rol tiene asignaciones. Desactívalo o reasigna primero.")}`); return; }
   await prisma.role.delete({ where: { id } });
-  revalidatePath("/roles"); revalidatePath("/planner"); redirect("/roles");
+  revalidatePath("/roles"); revalidatePath("/planner"); redirect(`/roles?ok=${encodeURIComponent("Rol eliminado correctamente.")}`);
 }
 
 function RoleForm({ editing, cancelHref = "/roles" }: { editing?: { id: string; name: string } | null; cancelHref?: string }) {
@@ -129,6 +130,7 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
       </div>
 
       {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error}</div>}
+      {searchParams.ok && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{searchParams.ok === "1" ? "Cambios guardados correctamente." : searchParams.ok}</div>}
 
       {editing && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
@@ -147,7 +149,7 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
         <AutoFilterForm action="/roles" className="flex flex-wrap items-end gap-3">
           <label className="block min-w-[240px] flex-1">
             <span className="label">Buscar</span>
-            <input name="q" defaultValue={q} placeholder="Nombre del rol..." className="input" />
+            <input name="q" type="search" enterKeyHint="search" autoComplete="off" defaultValue={q} placeholder="Nombre del rol..." className="input" />
           </label>
           <label className="block w-44">
             <span className="label">Estado</span>
@@ -157,6 +159,7 @@ export default async function RolesPage({ searchParams }: { searchParams: { edit
               <option value="inactive">Inactivos</option>
             </select>
           </label>
+          <button type="submit" className="btn-ghost">Buscar</button>
           {(q || status !== "all") && <a href="/roles" className="btn-ghost">Limpiar</a>}
         </AutoFilterForm>
       </div>

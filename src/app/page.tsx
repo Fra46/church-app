@@ -20,8 +20,9 @@ function Kpi({ label, value, href, note, icon }: { label: string; value: number;
 }
 
 export default async function HomePage() {
-  const [members, roles, services, pendingJobs, sentJobs, nextServices] = await Promise.all([
-    prisma.member.count({ where: { active: true } }),
+  const [members, newcomers, roles, services, pendingJobs, sentJobs, nextServices] = await Promise.all([
+    prisma.member.count({ where: { active: true, category: "SERVER" } }),
+    prisma.member.count({ where: { active: true, category: "NEWCOMER" } }),
     prisma.role.count({ where: { active: true } }),
     prisma.service.count(),
     prisma.messageJob.count({ where: { status: "PENDING" } }),
@@ -57,8 +58,9 @@ export default async function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" data-tour="kpis">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6" data-tour="kpis">
         <Kpi label="Servidores activos" value={members} href="/members" note="Disponibles para asignar" icon="◌" />
+        <Kpi label="Personas nuevas" value={newcomers} href="/newcomers" note="Seguimiento y bienvenida" icon="✦" />
         <Kpi label="Roles activos" value={roles} href="/roles" note="Puestos configurados" icon="◈" />
         <Kpi label="Servicios" value={services} href="/planner" note="Programados en calendario" icon="▦" />
         <Kpi label="Pendientes" value={pendingJobs} href="/reminders" note="Por enviar" icon="◔" />
