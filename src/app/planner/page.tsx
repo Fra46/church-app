@@ -31,8 +31,8 @@ function toBogotaTime(date: Date) {
 async function generateMonthServices(formData: FormData) {
   "use server";
   await requireAdmin();
-  const year = Number(formData.get("year"));
-  const month = Number(formData.get("month"));
+  const year = Number(formData.get("year") ?? 0);
+  const month = Number(formData.get("month") ?? 0);
   if (!year || !month) return;
   const serviceTypes = await prisma.serviceType.findMany({ where: { active: true } });
   const dom = serviceTypes.find((s) => s.name === "Culto Dominical");
@@ -85,8 +85,8 @@ async function deleteService(formData: FormData) {
   "use server";
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  const month = Number(formData.get("month") || 0);
-  const year = Number(formData.get("year") || 0);
+  const month = Number(formData.get("month") ?? 0);
+  const year = Number(formData.get("year") ?? 0);
   if (!id) return;
   await prisma.service.delete({ where: { id } });
   revalidatePath("/planner");
@@ -105,8 +105,8 @@ function weekdayShort(date: Date, timeZone: string) {
 async function copyPreviousMonth(formData: FormData) {
   "use server";
   await requireAdmin();
-  const year = Number(formData.get("year"));
-  const month = Number(formData.get("month"));
+  const year = Number(formData.get("year") ?? 0);
+  const month = Number(formData.get("month") ?? 0);
   if (!year || !month) return;
   const prevMonth = month === 1 ? 12 : month - 1;
   const prevYear = month === 1 ? year - 1 : year;
@@ -144,8 +144,8 @@ async function copyPreviousMonth(formData: FormData) {
 async function autoAssignMonth(formData: FormData) {
   "use server";
   await requireAdmin();
-  const month = Number(formData.get("month"));
-  const year = Number(formData.get("year"));
+  const month = Number(formData.get("month") ?? 0);
+  const year = Number(formData.get("year") ?? 0);
   if (!month || !year) return;
   const from = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
   const to = new Date(Date.UTC(year, month, 1, 0, 0, 0));
