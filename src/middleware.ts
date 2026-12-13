@@ -27,6 +27,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/favicon") ||
     pathname.startsWith("/brand") ||
     pathname.startsWith("/public") ||
+    pathname.startsWith("/privacy") ||
     /\.(png|jpg|jpeg|svg|webp|ico|css|js|txt)$/.test(pathname)
   ) {
     return NextResponse.next();

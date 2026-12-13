@@ -118,11 +118,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                 <div className="mx-auto max-w-[1500px]">{children}</div>
               </main>
+              <footer className="border-t border-[var(--line)] px-4 py-4 text-xs text-[var(--muted)] sm:px-6 lg:px-8">
+                <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2">
+                  <p>© {new Date().getFullYear()} Iglesia Cristiana Cuadrangular Vino Nuevo Jireh. Todos los derechos reservados.</p>
+                  <a href="/privacy" className="font-medium text-[var(--brand)] hover:underline">Política de privacidad</a>
+                </div>
+              </footer>
             </div>
           </div>
         ) : (
           <div className="min-h-screen bg-[var(--bg)]">
             <main className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6">{children}</main>
+            <footer className="border-t border-[var(--line)] px-4 py-4 text-xs text-[var(--muted)] sm:px-6">
+              <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2">
+                <p>© {new Date().getFullYear()} ICC Vino Nuevo Jireh. Todos los derechos reservados.</p>
+                <a href="/privacy" className="font-medium text-[var(--brand)] hover:underline">Política de privacidad</a>
+              </div>
+            </footer>
           </div>
         )}
       </body>
