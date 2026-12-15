@@ -130,21 +130,18 @@ export async function validateAdminLogin(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email: normalized } });
   if (user) {
     const ok = await bcrypt.compare(password, user.passwordHash);
-    if (ok) return { ok: true as const, userId: user.id };
+    return ok ? { ok: true as const, userId: user.id } : { ok: false as const };
   }
 
-  // Fallback to env admin (bootstrap)
+  // Bootstrap fallback only when the admin user does not exist in DB yet.
   const expectedEmail = (process.env.ADMIN_EMAIL || "pastora@iglesia.local").toLowerCase().trim();
   const expectedPassword = process.env.ADMIN_PASSWORD;
   if (expectedPassword && normalized === expectedEmail && password === expectedPassword) {
-    // ensure user exists in DB
     const hash = await bcrypt.hash(password, 10);
-    const upserted = await prisma.user.upsert({
-      where: { email: normalized },
-      update: {},
-      create: { email: normalized, name: process.env.ADMIN_NAME || "Admin", passwordHash: hash, role: "ADMIN" },
+    const created = await prisma.user.create({
+      data: { email: normalized, name: process.env.ADMIN_NAME || "Admin", passwordHash: hash, role: "ADMIN" },
     });
-    return { ok: true as const, userId: upserted.id };
+    return { ok: true as const, userId: created.id };
   }
 
   return { ok: false as const };
