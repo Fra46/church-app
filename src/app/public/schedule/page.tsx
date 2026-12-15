@@ -56,10 +56,10 @@ export default async function PublicSchedulePage({ searchParams }: Readonly<{ se
       </div>
 
       <div id="schedule-export" className="card overflow-hidden p-6 bg-white">
-        <div className="mb-6 flex items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
+        <div className="mb-5 flex items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/ig-profile.jpg" alt="Logo" className="h-14 w-14 rounded-xl object-cover ring-1 ring-[var(--line)]" />
+            <img src="/brand/ig-profile.jpg" alt="Logo ICC Vino Nuevo Jireh" className="h-14 w-14 rounded-xl object-cover ring-1 ring-[var(--line)]" />
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--brand)]">Iglesia Cristiana Cuadrangular</p>
               <h2 className="text-2xl font-extrabold text-[var(--ink)]">Vino Nuevo Jireh</h2>
@@ -67,10 +67,10 @@ export default async function PublicSchedulePage({ searchParams }: Readonly<{ se
             </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/ig-profile.jpg" alt="Cuadrangular" className="h-14 w-14 rounded-xl object-contain bg-white p-1 ring-1 ring-[var(--line)]" />
+          <img src="/brand/logo-cuadrangular.jpg" alt="Logo Cuadrangular" className="h-14 w-14 rounded-xl object-contain bg-white p-1 ring-1 ring-[var(--line)]" />
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto print:overflow-visible" data-export-scroll>
           <table className="min-w-full border-collapse text-sm">
             <thead>
               <tr className="bg-[#7a3e2c] text-white">
@@ -116,10 +116,6 @@ export default async function PublicSchedulePage({ searchParams }: Readonly<{ se
               {services.length === 0 && <tr><td colSpan={displayRoles.length + 1} className="border border-[var(--line)] px-4 py-10 text-center text-[var(--muted)]">No hay servicios para este mes.</td></tr>}
             </tbody>
           </table>
-        </div>
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
-          <p>ICC Vino Nuevo Jireh · “Id, y haced discípulos a todas las naciones” (Mt 28:19)</p>
-          <p>Miércoles 7:00 pm · Domingos 8:30 am</p>
         </div>
       </div>
     </div>
